@@ -72,9 +72,9 @@ def make_tray(api, window, quit_app):
     def on_theme(theme):
         icons.update(icon_art.tray_pair(theme))
         tray.icon = icons["on" if api.conn_state() == "connected" else "off"]
-        icon_art.set_window_icon(TITLE, theme)
+        icon_art.set_window_icon(api._hwnd(), theme)
     api._on_theme = on_theme
-    threading.Timer(1.5, lambda: icon_art.set_window_icon(TITLE, api._store.get("theme"))).start()
+    threading.Timer(1.5, lambda: icon_art.set_window_icon(api._hwnd(), api._store.get("theme"))).start()
 
     def on_state(state):
         tray.icon = icons["on" if state == "connected" else "off"]

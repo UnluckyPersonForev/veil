@@ -17,7 +17,7 @@ import updater
 import store
 
 log = logging.getLogger("veil.bridge")
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 DNS_PRESETS = {"cloudflare": ["1.1.1.1", "1.0.0.1"], "quad9": ["9.9.9.9", "149.112.112.112"]}
 RUN_KEY = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -420,10 +420,11 @@ class Api:
 
     # ---- custom title bar (frameless window) --------------------------
     def _hwnd(self):
-        import ctypes
-        u = ctypes.windll.user32
-        u.FindWindowW.restype = ctypes.c_void_p
-        return u.FindWindowW(None, "Veil VPN")
+        # our own window handle, never a title lookup (other windows can share the title)
+        try:
+            return int(self._window.native.Handle.ToInt64())
+        except Exception:
+            return None
 
     def _work_area(self, hwnd):
         import ctypes, ctypes.wintypes as W

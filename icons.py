@@ -32,7 +32,7 @@ def tray_pair(theme):
     return {"on": draw(accent(theme), 64), "off": draw(GREY, 64)}
 
 
-def set_window_icon(title, theme):
+def set_window_icon(hwnd, theme):
     """Swap the window/taskbar icon (WM_SETICON) to the theme colour."""
     path = store.path("cache", f"icon_{theme}.ico")
     if not os.path.exists(path):
@@ -41,7 +41,6 @@ def set_window_icon(title, theme):
     u.FindWindowW.restype = ctypes.c_void_p
     u.LoadImageW.restype = ctypes.c_void_p
     u.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
-    hwnd = u.FindWindowW(None, title)
     if not hwnd:
         return
     for which, px in ((0, 16), (1, 32)):  # ICON_SMALL, ICON_BIG
