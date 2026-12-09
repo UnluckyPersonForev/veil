@@ -654,10 +654,12 @@
       const step = (now) => {
         const dt = now - last; last = now;
         V.x += vx * dt; V.y += vy * dt;
-        const decay = Math.pow(0.992, dt); vx *= decay; vy *= decay;
+        const decay = Math.pow(0.985, dt); vx *= decay; vy *= decay;
         applyView(false);
         if (Math.hypot(vx, vy) > 0.02) inertia = requestAnimationFrame(step);
       };
+      const sp = Math.hypot(vx, vy), cap = 1.2;                    // px/ms — keep the glide short
+      if (sp > cap) { vx *= cap / sp; vy *= cap / sp; }
       inertia = requestAnimationFrame(step);
     });
     box.addEventListener("wheel", (e) => {
@@ -667,6 +669,14 @@
     }, { passive: false });
     box.addEventListener("dblclick", (e) => { if (!e.target.closest?.(".dot")) zoomAt(e.clientX, e.clientY, 2, true); });
     recenterBtn.addEventListener("click", resetView);
+    // one-time hint so people know the map moves
+    const hint = document.createElement("div");
+    hint.className = "map-hint"; hint.textContent = "Drag to move the map · scroll to zoom · click a dot to connect";
+    let hinted = false; try { hinted = localStorage.getItem("veil.mapHint") === "1"; } catch {}
+    const dropHint = () => { hint.remove(); try { localStorage.setItem("veil.mapHint", "1"); } catch {} };
+    if (!hinted) { setTimeout(() => { (innerWidth >= 720 ? app : stage).append(hint); setTimeout(dropHint, 9000); }, 1500); }
+    box.addEventListener("pointerdown", dropHint, { once: true });
+    box.addEventListener("wheel", dropHint, { once: true, passive: true });
     box.addEventListener("click", (e) => {
       if (moved) { moved = false; return; }     // a drag is never a click
       const p = e.target.closest?.(".dot"); if (!p) return;
