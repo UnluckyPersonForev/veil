@@ -491,7 +491,7 @@
     const box = $("#map"), legend = $("#mapLegend");
     if (!M) { $("#stage").hidden = true; return { focus() {}, state() {}, servers() {}, location() {} }; }
     const W = M.w, H = M.h;
-    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g id="mapg">${
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g id="mapg">${
       Object.entries(M.paths).map(([cc, d]) => `<path class="c" id="cc-${cc}" data-cc="${cc}" d="${d}"/>`).join("")
     }<path class="arc" id="arc" pathLength="1" d=""/><g class="pin home" id="pinHome" visibility="hidden"><g class="pin-s"><circle class="ring" r="5"/><circle class="core" r="5"/></g></g>`
     + `<g class="pin dest" id="pinDest" visibility="hidden"><g class="pin-s"><circle class="halo" r="14"/><circle class="ring" r="6"/><circle class="core" r="6"/></g></g></g></svg>`;
@@ -539,7 +539,7 @@
     function focus() {
       const sw = box.clientWidth, sh = box.clientHeight;
       if (!sw || !sh) return;
-      const s = Math.max(sw / W, sh / H), vh = sh / s;
+      const s = Math.min(sw / W, sh / H), vh = sh / s;
       let vw = sw / s;
       { const hp = $("#home"), lp = $("#locations");   // wide glass layout: only the open gap is visible
         if (innerWidth >= 720 && hp && lp) {
@@ -555,7 +555,7 @@
           k = Math.min(vw * .62 / Math.max(Math.abs(A[0] - B[0]), 1), vh * .42 / Math.max(Math.abs(A[1] - B[1]), 1));
         } else { P = B; k = 2.4; }
       } else if (A) { P = A; k = 1.7; }
-      k = Math.max(1, Math.min(k, 3.4));
+      k = 1; P = null;   // always the full world map; the user zooms/pans by hand
       const key = P ? `${P[0]}|${P[1]}|${k}|${sw}|${sh}` : `none|${sw}|${sh}`;
       if (key === lastKey) return; lastKey = key;
       box.style.setProperty("--k", k.toFixed(3));
