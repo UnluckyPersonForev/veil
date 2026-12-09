@@ -17,7 +17,7 @@ import updater
 import store
 
 log = logging.getLogger("veil.bridge")
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 DNS_PRESETS = {"cloudflare": ["1.1.1.1", "1.0.0.1"], "quad9": ["9.9.9.9", "149.112.112.112"]}
 RUN_KEY = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
 
@@ -417,6 +417,69 @@ class Api:
         subprocess.Popen(["cmd", "/c", script], creationflags=flags, close_fds=True)
         threading.Timer(0.5, lambda: os._exit(0)).start()
         return True
+
+    # ---- custom title bar (frameless window) --------------------------
+    def _hwnd(self):
+        import ctypes
+        u = ctypes.windll.user32
+        u.FindWindowW.restype = ctypes.c_void_p
+        return u.FindWindowW(None, "Veil VPN")
+
+    def _work_area(self, hwnd):
+        import ctypes, ctypes.wintypes as W
+        class MI(ctypes.Structure):
+            _fields_ = [("cbSize", W.DWORD), ("rcMonitor", W.RECT), ("rcWork", W.RECT), ("dwFlags", W.DWORD)]
+        u = ctypes.windll.user32
+        u.MonitorFromWindow.restype = ctypes.c_void_p
+        u.MonitorFromWindow.argtypes = [ctypes.c_void_p, W.DWORD]
+        u.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        mi = MI(); mi.cbSize = ctypes.sizeof(MI)
+        u.GetMonitorInfoW(u.MonitorFromWindow(hwnd, 2), ctypes.byref(mi))
+        r = mi.rcWork
+        return r.left, r.top, r.right - r.left, r.bottom - r.top
+
+    def _get_rect(self, hwnd):
+        import ctypes, ctypes.wintypes as W
+        r = W.RECT()
+        ctypes.windll.user32.GetWindowRect(ctypes.c_void_p(hwnd), ctypes.byref(r))
+        return r.left, r.top, r.right - r.left, r.bottom - r.top
+
+    def _set_rect(self, hwnd, x, y, w, h):
+        import ctypes
+        u = ctypes.windll.user32
+        u.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        u.SetWindowPos(hwnd, None, int(x), int(y), int(w), int(h), 0x0004 | 0x0010)  # NOZORDER | NOACTIVATE
+
+    def win_minimize(self):
+        self._window.minimize()
+
+    def win_toggle_max(self):
+        hwnd = self._hwnd()
+        if not hwnd:
+            return False
+        if getattr(self, "_restore_rect", None):
+            self._set_rect(hwnd, *self._restore_rect); self._restore_rect = None
+            return False
+        self._restore_rect = self._get_rect(hwnd)
+        self._set_rect(hwnd, *self._work_area(hwnd))
+        return True
+
+    def win_close(self):
+        handler = getattr(self, "_on_close", None)   # set by main.py: hide to tray or quit
+        if handler:
+            handler()
+        else:
+            self._window.destroy()
+
+    def win_rect(self):
+        hwnd = self._hwnd()
+        return list(self._get_rect(hwnd)) if hwnd else None
+
+    def win_set_rect(self, x, y, w, h):
+        hwnd = self._hwnd()
+        if hwnd:
+            self._restore_rect = None
+            self._set_rect(hwnd, x, y, max(int(w), 360), max(int(h), 600))
 
     # ---- for tray -----------------------------------------------------
     def conn_state(self):

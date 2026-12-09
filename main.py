@@ -92,7 +92,8 @@ def main():
     minimized = "--minimized" in sys.argv
     window = webview.create_window(TITLE, os.path.join(ROOT, "web", "index.html"), js_api=api,
                                    width=1280, height=780, min_size=(360, 600),
-                                   background_color="#0a1214", hidden=minimized)
+                                   background_color="#0a1214", hidden=minimized,
+                                   frameless=True, easy_drag=False)
     state = {"quitting": False, "tray": None}
 
     def quit_app():
@@ -131,6 +132,12 @@ def main():
         elif mode == "last" and api.last_server_id():
             api.connect(api.last_server_id())
 
+    def close_button():
+        if api._store.get("close_to_tray") and state["tray"]:
+            window.hide()
+        else:
+            quit_app()
+    api._on_close = close_button
     window.events.closing += on_closing
     webview.start(started, gui="edgechromium", private_mode=False,
                   storage_path=store.path("webview"))

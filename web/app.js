@@ -234,6 +234,8 @@
   }
 
   function setConn(p) {
+    { const tb = $("#tbState"), st0 = (arguments[0] || {}).state;
+      if (tb) { tb.textContent = st0 === "connected" ? "Protected" : st0 === "connecting" ? "Connecting…" : st0 ? "Not protected" : tb.textContent; tb.className = "tb-state" + (st0 === "connected" ? " ok" : ""); } }
     const prev = S.conn.state;
     S.conn = { ...S.conn, ...p };
     if (p.state && p.state !== "connected") { S.conn.since = p.since ?? null; }
@@ -411,6 +413,36 @@
   $("#airRemove").addEventListener("click", async () => { await call("remove_provider", "airvpn").catch(() => {}); S.settings.airvpn_key = ""; renderProviders(); });
   $("#refreshBtn").addEventListener("click", () => call("refresh_servers").then(() => toast("Refreshing server lists…")).catch(() => {}));
   $("#pingBtn").addEventListener("click", () => call("measure_pings").then(() => toast("Measuring pings…")).catch(() => {}));
+  /* ---------------- title bar + resize (frameless window) ---------------- */
+  const setMaxed = (m) => { document.body.classList.toggle("maxed", !!m); $("#tbMax").title = m ? "Restore" : "Maximize"; };
+  $("#tbMin").addEventListener("click", () => call("win_minimize").catch(() => {}));
+  $("#tbMax").addEventListener("click", () => call("win_toggle_max").then(setMaxed).catch(() => {}));
+  $("#tbClose").addEventListener("click", () => call("win_close").catch(() => {}));
+  $("#tbDrag").addEventListener("dblclick", () => call("win_toggle_max").then(setMaxed).catch(() => {}));
+  $$(".rz").forEach((h) => h.addEventListener("pointerdown", async (e) => {
+    e.preventDefault();
+    try { h.setPointerCapture(e.pointerId); } catch {}
+    const r0 = await call("win_rect").catch(() => null);
+    if (!r0) return;
+    const edge = h.dataset.edge, sx = e.screenX, sy = e.screenY, dpr = devicePixelRatio || 1;
+    let raf = 0, last = null;
+    const move = (ev) => {
+      const dx = (ev.screenX - sx) * dpr, dy = (ev.screenY - sy) * dpr;
+      let [x, y, w, hh] = r0;
+      if (edge.includes("e")) w = r0[2] + dx;
+      if (edge.includes("s")) hh = r0[3] + dy;
+      if (edge.includes("w")) { w = r0[2] - dx; x = r0[0] + dx; }
+      if (edge.includes("n")) { hh = r0[3] - dy; y = r0[1] + dy; }
+      const minW = 360 * dpr, minH = 600 * dpr;
+      if (w < minW) { if (edge.includes("w")) x -= minW - w; w = minW; }
+      if (hh < minH) { if (edge.includes("n")) y -= minH - hh; hh = minH; }
+      last = [x, y, w, hh];
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; call("win_set_rect", ...last).catch(() => {}); });
+    };
+    const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); setMaxed(false); };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  }));
+
   /* ---------------- updates ---------------- */
   function showUpdate(u) {
     if (!u) return;

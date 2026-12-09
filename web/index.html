@@ -8,6 +8,20 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body data-view="home">
+<header class="titlebar" id="titlebar">
+  <div class="tb-drag pywebview-drag-region" id="tbDrag">
+    <svg class="tb-logo" aria-hidden="true"><use href="#i-logo"/></svg>
+    <span class="tb-title">Veil <b>VPN</b></span>
+    <span class="tb-state" id="tbState"></span>
+  </div>
+  <div class="tb-btns">
+    <button class="tb-btn" id="tbMin" aria-label="Minimize" title="Minimize"><svg viewBox="0 0 10 10"><path d="M1 5h8"/></svg></button>
+    <button class="tb-btn" id="tbMax" aria-label="Maximize" title="Maximize"><svg viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" rx="1"/></svg></button>
+    <button class="tb-btn close" id="tbClose" aria-label="Close" title="Close"><svg viewBox="0 0 10 10"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg></button>
+  </div>
+</header>
+<div class="rz n" data-edge="n"></div><div class="rz s" data-edge="s"></div><div class="rz e" data-edge="e"></div><div class="rz w" data-edge="w"></div>
+<div class="rz ne" data-edge="ne"></div><div class="rz nw" data-edge="nw"></div><div class="rz se" data-edge="se"></div><div class="rz sw" data-edge="sw"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/></symbol>
