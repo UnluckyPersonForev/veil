@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en" data-theme="tide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>Veil VPN</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body data-view="home">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z"/></symbol>
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V7l-8-4Z"/><path d="M8.5 9.5 12 16l3.5-6.5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 6l3 3M14 9l2 2"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-shield-off" viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V7l-8-4Z"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v3h16v-3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5M20 20v-4h-4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7l-4-4Z"/><path d="M14 3v4h4"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.2 17.5A9 9 0 1 1 19.8 17.5"/><path d="m12 13 4-5"/><circle cx="12" cy="13" r="1.3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-flag-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></symbol>
+  </defs>
+</svg>
+
+<div class="update-bar" id="updateBar" hidden role="status">
+  <span id="updateText">A new version of Veil is available.</span>
+  <button class="btn primary sm" id="updateNow">Update</button>
+  <button class="btn ghost sm" id="updateLater" aria-label="Later">Later</button>
+</div>
+<div class="app">
+  <!-- Rail (wide) -->
+  <nav class="rail" aria-label="Main">
+    <div class="brand" aria-hidden="true"><svg class="ico"><use href="#i-logo"/></svg></div>
+    <button class="rail-btn" data-go="home" data-tip="Home" aria-label="Home"><svg class="ico"><use href="#i-home"/></svg></button>
+    <button class="rail-btn" data-go="locations" data-tip="Locations" aria-label="Locations"><svg class="ico"><use href="#i-globe"/></svg></button>
+    <button class="rail-btn" data-go="speed" data-tip="Speed test" aria-label="Speed test"><svg class="ico"><use href="#i-gauge"/></svg></button>
+    <button class="rail-btn" data-go="settings" data-tip="Settings" aria-label="Settings"><svg class="ico"><use href="#i-gear"/></svg></button>
+    <div class="rail-spacer"></div>
+    <button class="rail-btn" data-go="providers" data-tip="Providers &amp; account" aria-label="Providers and account"><svg class="ico"><use href="#i-key"/></svg></button>
+  </nav>
+
+  <!-- Home column -->
+  <main class="home" id="home" aria-label="Connection">
+    <div class="stage" id="stage">
+      <div class="map" id="map"></div>
+      <div class="map-legend" id="mapLegend" aria-live="polite"></div>
+    </div>
+    <section class="card conn" id="conn" data-state="disconnected">
+      <div class="conn-top">
+        <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Unprotected</span></span>
+        <button class="chip" id="killChip" aria-pressed="false" title="Block all internet if the VPN drops">
+          <svg class="ico sm"><use href="#i-shield"/></svg><span id="killText">Kill switch off</span>
+        </button>
+      </div>
+      <div class="conn-loc">
+        <span id="connFlag" class="flag-lg"></span>
+        <div class="conn-names">
+          <div class="conn-country" id="connCountry">Not connected</div>
+          <div class="conn-sub" id="connSub">Your traffic is visible to your network</div>
+        </div>
+      </div>
+      <dl class="conn-meta">
+        <div><dt>IP address</dt><dd id="mIp">—</dd></div>
+        <div><dt>Protocol</dt><dd id="mProto">—</dd></div>
+        <div><dt>Session</dt><dd id="mTime" class="mono">—</dd></div>
+      </dl>
+      <div class="rates" id="rates">
+        <div class="rate"><svg class="ico sm down"><use href="#i-down"/></svg><span id="rxRate" class="mono">0 B/s</span></div>
+        <div class="rate"><svg class="ico sm up"><use href="#i-up"/></svg><span id="txRate" class="mono">0 B/s</span></div>
+        <canvas id="spark" class="spark" height="36" aria-hidden="true"></canvas>
+      </div>
+      <button class="btn-connect" id="connectBtn"><svg class="ico"><use href="#i-power"/></svg><span id="connectText">Quick connect</span></button>
+      <p class="error-line" id="errLine" hidden></p>
+    </section>
+
+    <div class="quick">
+      <button class="quick-btn" id="fastestBtn"><svg class="ico"><use href="#i-bolt"/></svg><span><b>Fastest</b><small id="fastestSub">Lowest ping</small></span></button>
+      <button class="quick-btn" id="lastBtn"><svg class="ico"><use href="#i-clock"/></svg><span><b>Last used</b><small id="lastSub">None yet</small></span></button>
+      <button class="quick-btn" id="speedQuick"><svg class="ico"><use href="#i-gauge"/></svg><span><b>Speed test</b><small id="speedSub">Check your speed</small></span></button>
+    </div>
+    <div class="blocks">
+
+    <section class="block">
+      <h2 class="block-h">Recent</h2>
+      <ul class="mini-list" id="recents"></ul>
+    </section>
+    <section class="block">
+      <h2 class="block-h">Favorites</h2>
+      <ul class="mini-list" id="favorites"></ul>
+    </section>
+    </div>
+  </main>
+
+  <!-- Locations pane -->
+  <section class="locs" id="locations" aria-label="Locations">
+    <header class="locs-head">
+      <h1 class="view-title">Locations</h1>
+      <label class="search">
+        <svg class="ico sm"><use href="#i-search"/></svg>
+        <input id="search" type="search" placeholder="Search country, city or server" autocomplete="off" spellcheck="false" aria-label="Search locations">
+      </label>
+      <div class="filters">
+        <div class="chips" role="radiogroup" aria-label="Filter">
+          <button class="fchip" role="radio" data-filter="all" aria-checked="true">All</button>
+          <button class="fchip" role="radio" data-filter="fav" aria-checked="false">Favorites</button>
+          <button class="fchip" role="radio" data-filter="paid" aria-checked="false">Paid</button>
+          <button class="fchip" role="radio" data-filter="free" aria-checked="false">Free</button>
+        </div>
+        <label class="sort"><span class="vh">Sort by</span>
+          <select id="sort" aria-label="Sort by"><option value="ping">Fastest first</option><option value="name">A to Z</option></select>
+        </label>
+      </div>
+    </header>
+    <div class="locs-list" id="locList" role="list"></div>
+  </section>
+
+  <!-- Speed test -->
+  <section class="speed" id="speed" aria-label="Speed test">
+    <div class="speed-inner">
+      <header class="speed-head">
+        <h1 class="view-title">Speed test</h1>
+        <span class="via" id="spVia"></span>
+      </header>
+      <div class="card sp-card">
+        <div class="gauge" id="gauge" data-phase="idle">
+          <svg viewBox="0 0 200 172" aria-hidden="true">
+            <path class="g-track" d="M41.6 158.4A82.6 82.6 0 1 1 158.4 158.4" pathLength="100"/>
+            <path class="g-val" id="gVal" d="M41.6 158.4A82.6 82.6 0 1 1 158.4 158.4" pathLength="100"/>
+          </svg>
+          <div class="g-center">
+            <div class="g-phase" id="gPhase">Ready</div>
+            <div class="g-num mono" id="gNum" aria-live="off">—</div>
+            <div class="g-unit" id="gUnit">Mbps</div>
+          </div>
+          <div class="g-ticks" aria-hidden="true"><span>0</span><span>1 Gbps</span></div>
+        </div>
+        <div class="sp-steps" aria-hidden="true">
+          <span data-step="ping">Ping</span><i></i><span data-step="download">Download</span><i></i><span data-step="upload">Upload</span>
+        </div>
+        <button class="btn-connect sp-start" id="spStart"><svg class="ico"><use href="#i-bolt"/></svg><span id="spStartText">Start test</span></button>
+        <dl class="sp-results" id="spResults">
+          <div data-k="ping"><dt>Ping</dt><dd><b class="mono" id="rPing">—</b><small>ms</small></dd></div>
+          <div data-k="jitter"><dt>Jitter</dt><dd><b class="mono" id="rJit">—</b><small>ms</small></dd></div>
+          <div data-k="download"><dt><svg class="ico sm down"><use href="#i-down"/></svg>Download</dt><dd><b class="mono" id="rDown">—</b><small>Mbps</small></dd></div>
+          <div data-k="upload"><dt><svg class="ico sm up"><use href="#i-up"/></svg>Upload</dt><dd><b class="mono" id="rUp">—</b><small>Mbps</small></dd></div>
+        </dl>
+        <p class="sp-note" id="spNote">Tests against Cloudflare's nearest server. Takes about 20 seconds and can use a few hundred MB on fast lines.</p>
+      </div>
+      <section class="block">
+        <div class="block-row"><h2 class="block-h">History</h2><button class="linkbtn" id="spClear" hidden>Clear</button></div>
+        <ul class="sp-hist" id="spHist"></ul>
+      </section>
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section class="settings" id="settings" aria-label="Settings">
+    <div class="settings-inner">
+      <h1 class="view-title">Settings</h1>
+
+      <div class="sgroup"><h2>Connection</h2>
+        <div class="srow"><div><b>Auto-connect</b><small>When Veil starts</small></div>
+          <select data-setting="auto_connect"><option value="off">Off</option><option value="last">Last used</option><option value="fastest">Fastest</option></select></div>
+        <div class="srow"><div><b>DNS</b><small>Who answers your address lookups</small></div>
+          <select data-setting="dns"><option value="vpn">VPN provider</option><option value="cloudflare">Cloudflare 1.1.1.1</option><option value="quad9">Quad9 (blocks malware)</option><option value="custom">Custom</option></select></div>
+        <div class="srow" id="customDnsRow" hidden><div><b>Custom DNS</b><small>One or more IPs, comma separated</small></div>
+          <input class="field" data-setting="custom_dns" type="text" placeholder="9.9.9.9, 149.112.112.112" spellcheck="false"></div>
+      </div>
+
+      <div class="sgroup"><h2>Protection</h2>
+        <div class="srow"><div><b>Kill switch</b><small>Block all internet if the VPN drops</small></div>
+          <label class="toggle"><input type="checkbox" data-setting="kill_switch"><span></span><i class="vh">Kill switch</i></label></div>
+        <div class="srow"><div><b>Allow local network</b><small>Printers, TVs and shares keep working</small></div>
+          <label class="toggle"><input type="checkbox" data-setting="allow_lan"><span></span><i class="vh">Allow local network</i></label></div>
+      </div>
+
+      <div class="sgroup" id="providers"><h2>Providers</h2>
+        <div class="srow col"><div><b>Mullvad <span class="tag" id="mvCount">not linked</span></b><small id="mvStatus">€5 a month, 45+ countries. Paste your 16-digit account number and every location appears automatically.</small></div>
+          <form class="inline-form" id="mvForm">
+            <input class="field" id="mvAcc" type="password" inputmode="numeric" placeholder="Account number" autocomplete="off" spellcheck="false" aria-label="Mullvad account number">
+            <button class="btn primary" type="submit">Link account</button>
+            <button class="btn" type="button" id="mvBuy"><svg class="ico sm"><use href="#i-globe"/></svg>Get account</button>
+            <button class="btn ghost danger" type="button" id="mvRemove" hidden>Unlink</button>
+          </form></div>
+        <div class="srow col"><div><b>Windscribe <span class="tag" id="wsCount">0 locations</span></b><small>Download a WireGuard config for each location you paid for, then import them.</small></div>
+          <div class="inline-form"><button class="btn" id="wsGet"><svg class="ico sm"><use href="#i-globe"/></svg>Get configs</button>
+            <button class="btn primary" id="importBtn"><svg class="ico sm"><use href="#i-import"/></svg>Import configs</button></div>
+          <ul class="imported" id="importedList"></ul>
+          <button class="btn ghost danger" id="importRemove" hidden>Remove imported configs</button></div>
+        <div class="srow"><div><b>Free servers</b><small>Public VPN Gate volunteers. Slower, OpenVPN</small></div>
+          <label class="toggle"><input type="checkbox" data-setting="free_enabled"><span></span><i class="vh">Free servers</i></label></div>
+        <details class="srow col other"><summary><b>Other providers</b><svg class="ico sm chev"><use href="#i-chev"/></svg></summary>
+          <div class="other-body"><div><b>AirVPN</b><small id="airStatus">Paste your API key from airvpn.org → Client Area → API</small></div>
+          <form class="inline-form" id="airForm">
+            <input class="field" id="airKey" type="password" placeholder="API key" autocomplete="off" spellcheck="false" aria-label="AirVPN API key">
+            <button class="btn" type="submit">Save key</button>
+            <button class="btn ghost danger" type="button" id="airRemove" hidden>Remove</button>
+          </form>
+          <small>Other WireGuard configs (Proton, Surfshark…) import with the same Import configs button.</small></div></details>
+      </div>
+
+      <div class="sgroup"><h2>App</h2>
+        <div class="srow col"><div><b>Theme</b><small>Applies instantly</small></div>
+          <div class="themes" id="themes" role="radiogroup" aria-label="Theme"></div></div>
+        <div class="srow"><div><b>Start with Windows</b></div>
+          <label class="toggle"><input type="checkbox" data-setting="start_with_windows"><span></span><i class="vh">Start with Windows</i></label></div>
+        <div class="srow"><div><b>Close to tray</b><small>Keep protecting when the window closes</small></div>
+          <label class="toggle"><input type="checkbox" data-setting="close_to_tray"><span></span><i class="vh">Close to tray</i></label></div>
+      </div>
+
+      <div class="sgroup"><h2>Advanced</h2>
+        <div class="srow"><div><b>MTU</b><small>Lower it if some sites hang. Default 1420</small></div>
+          <input class="field num" data-setting="mtu" type="number" min="1280" max="1500" step="10"></div>
+        <div class="srow"><div><b>Server list</b><small>Reload lists and measure pings</small></div>
+          <div class="inline-form"><button class="btn" id="refreshBtn"><svg class="ico sm"><use href="#i-refresh"/></svg>Refresh</button>
+            <button class="btn" id="pingBtn"><svg class="ico sm"><use href="#i-bolt"/></svg>Measure pings</button></div></div>
+        <div class="srow"><div><b>Logs</b><small>For troubleshooting</small></div>
+          <button class="btn" id="logsBtn"><svg class="ico sm"><use href="#i-file"/></svg>Open logs</button></div>
+        <div class="srow"><div><b>Uninstall Veil</b><small>Disconnects, unlinks Mullvad from this PC, removes all Veil files and settings</small></div>
+          <button class="btn ghost danger" id="uninstallBtn">Uninstall</button></div>
+      </div>
+      <div class="sgroup" id="updates"><h2>Updates</h2>
+        <div class="srow"><div><b>Check for updates automatically</b><small>When Veil starts</small></div>
+          <label class="toggle"><input type="checkbox" data-setting="check_updates"><span></span><i class="vh">Check for updates automatically</i></label></div>
+        <div class="srow"><div><b>Version <span id="verNow"></span></b><small id="updStatus">Veil checks GitHub for new versions</small></div>
+          <div class="inline-form"><button class="btn" id="checkUpdBtn"><svg class="ico sm"><use href="#i-refresh"/></svg>Check for updates</button>
+            <button class="btn primary" id="installUpdBtn" hidden>Update now</button></div></div>
+      </div>
+      <p class="version" id="version"></p>
+    </div>
+  </section>
+
+  <!-- Tab bar (narrow) -->
+  <nav class="tabbar" aria-label="Main">
+    <button data-go="home"><svg class="ico"><use href="#i-home"/></svg><span>Home</span></button>
+    <button data-go="locations"><svg class="ico"><use href="#i-globe"/></svg><span>Locations</span></button>
+    <button data-go="speed"><svg class="ico"><use href="#i-gauge"/></svg><span>Speed</span></button>
+    <button data-go="settings"><svg class="ico"><use href="#i-gear"/></svg><span>Settings</span></button>
+  </nav>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="world.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
