@@ -557,3 +557,34 @@ body.maxed { border: 0; } body.maxed .rz { display: none; }
 .map[data-state=connected] .c.home, .map[data-state=connecting] .c.home { fill: color-mix(in srgb, var(--text) 22%, var(--land)); }
 .map[data-state=connected] .pin.home .core, .map[data-state=connecting] .pin.home .core { fill: var(--text); }
 .map[data-state=connected] .pin.home .ring, .map[data-state=connecting] .pin.home .ring { display: inline; stroke: var(--text); opacity: .5; animation: none; transform: scale(1.7); }
+
+/* ---- Interactive map: drag to pan, wheel to zoom ---- */
+.map > svg { transform-origin: 0 0; }
+.map > svg.anim { transition: transform .22s var(--ease); }
+.map { cursor: grab; touch-action: none; }
+.map.dragging { cursor: grabbing; }
+.map.dragging .c { pointer-events: none; }
+.map .c.has { cursor: pointer; }
+.map-recenter { position: absolute; z-index: 6; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: 99px; font-size: 12.5px; color: var(--text); border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  background: color-mix(in srgb, var(--s1) 70%, transparent); backdrop-filter: blur(14px); }
+.map-recenter:hover { color: var(--accent); }
+.map-recenter[hidden] { display: none; }
+@media (min-width: 720px) {
+  .app > .map-recenter { position: fixed; right: 380px; bottom: 18px; }
+  body.fold-r .app > .map-recenter { right: 40px; }
+  body:not([data-view=home]) .app > .map-recenter { display: none; }
+}
+
+/* ---- Country dots: the click target for connecting ---- */
+.map .c.has { cursor: inherit; }
+.map .c.has:hover { fill: var(--land-has); }
+.dot { cursor: pointer; }
+.dot .dot-hit { fill: transparent; }
+.dot .dot-core { fill: color-mix(in srgb, var(--accent) 80%, var(--text)); stroke: var(--bg); stroke-width: 1.5; transition: transform .18s var(--ease); transform-box: fill-box; transform-origin: center; }
+.dot .dot-ring { fill: none; stroke: var(--accent); stroke-width: 1.4; opacity: 0; transition: opacity .18s, transform .18s var(--ease); transform-box: fill-box; transform-origin: center; transform: scale(.6); }
+.dot:hover .dot-core { transform: scale(1.35); }
+.dot:hover .dot-ring { opacity: .9; transform: scale(1.25); }
+.map.dragging .dot { pointer-events: none; }
+.map[data-state=connected] .dot, .map[data-state=connecting] .dot { opacity: .8; }
+.map .c.hov { fill: color-mix(in srgb, var(--accent) 30%, var(--land-has)); }

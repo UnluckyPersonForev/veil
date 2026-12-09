@@ -496,7 +496,35 @@
     }<path class="arc" id="arc" pathLength="1" d=""/><g class="pin home" id="pinHome" visibility="hidden"><g class="pin-s"><circle class="ring" r="5"/><circle class="core" r="5"/></g></g>`
     + `<g class="pin dest" id="pinDest" visibility="hidden"><g class="pin-s"><circle class="halo" r="14"/><circle class="ring" r="6"/><circle class="core" r="6"/></g></g></g></svg>`;
     const g = $("#mapg"), arc = $("#arc"), pinHome = $("#pinHome"), pinDest = $("#pinDest");
-    let home = null, dest = null, lastKey = "";
+    let home = null, dest = null, lastKey = "", focusK = 1;
+    // ---- free pan / zoom on top of the auto focus (screen-space transform on the <svg>) ----
+    const svg = $("svg", box);
+    const V = { x: 0, y: 0, k: 1 };
+    let vx = 0, vy = 0, inertia = 0, drag = null, moved = false;
+    const scalePins = () => $$(".pin-s", box).forEach((el) => { el.style.transform = `scale(${(1 / (focusK * V.k)).toFixed(4)})`; });
+    const recenterBtn = document.createElement("button");
+    recenterBtn.className = "map-recenter"; recenterBtn.type = "button"; recenterBtn.hidden = true;
+    recenterBtn.innerHTML = `<svg class="ico sm"><use href="#i-globe"/></svg>Re-center`;
+    function clampView() {
+      V.k = Math.min(8, Math.max(1, V.k));
+      const sw = box.clientWidth, sh = box.clientHeight;
+      const mx = sw * (V.k - 1) + sw * .35, my = sh * (V.k - 1) + sh * .35;   // never lose the map off-screen
+      V.x = Math.min(sw * .35, Math.max(-mx, V.x)); V.y = Math.min(sh * .35, Math.max(-my, V.y));
+    }
+    function applyView(animate) {
+      clampView();
+      svg.classList.toggle("anim", !!animate);
+      svg.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.k})`;
+      recenterBtn.hidden = V.k === 1 && Math.abs(V.x) < 1 && Math.abs(V.y) < 1;
+      scalePins();
+    }
+    function resetView() { cancelAnimationFrame(inertia); V.x = 0; V.y = 0; V.k = 1; applyView(true); }
+    function zoomAt(cx, cy, factor, animate) {
+      const r = box.getBoundingClientRect(), px = cx - r.left, py = cy - r.top;
+      const k2 = Math.min(8, Math.max(1, V.k * factor)), f = k2 / V.k;
+      V.x = px - (px - V.x) * f; V.y = py - (py - V.y) * f; V.k = k2;
+      applyView(animate);
+    }
     const pt = (cc) => cc && M.c[cc];
     const name = (cc, fallback) => M.names[cc] || fallback || (cc || "").toUpperCase();
     const mark = (cls, cc) => { $$(`.c.${cls}`, box).forEach((p) => p.classList.remove(cls)); if (cc) $(`#cc-${cc}`, box)?.classList.add(cls); };
@@ -531,7 +559,7 @@
       const key = P ? `${P[0]}|${P[1]}|${k}|${sw}|${sh}` : `none|${sw}|${sh}`;
       if (key === lastKey) return; lastKey = key;
       box.style.setProperty("--k", k.toFixed(3));
-      $$(".pin-s", box).forEach((el) => { el.style.transform = `scale(${(1 / k).toFixed(4)})`; });
+      focusK = k; scalePins();
       if (!P) { g.style.transform = ""; return; }
       // put P in the upper part of the visible area — the card covers the bottom
       let Tx = W / 2, Ty = H / 2 - vh / 2 + vh * (sh < 300 ? .42 : .36);
@@ -546,8 +574,10 @@
       g.style.transform = `translate(${Tx}px,${Ty}px) scale(${k}) translate(${-P[0]}px,${-P[1]}px)`;
     }
 
+    let lastSt = "";
     function draw() {
       const st = S.conn.state === "error" ? "disconnected" : S.conn.state;
+      if (st !== lastSt) { if (lastSt) resetView(); lastSt = st; }   // new connection -> fly back to it
       const on = st === "connected" || st === "connecting";
       box.dataset.state = st;
       dest = on ? (S.conn.server?.country_code || "").toLowerCase() || null : null;
@@ -576,16 +606,22 @@
     function servers() {
       const have = new Set(S.servers.map((s) => (s.country_code || "").toLowerCase()));
       $$(".c", box).forEach((p) => p.classList.toggle("has", have.has(p.dataset.cc)));
+      // one clickable dot per country that has servers — that's the connect target
+      let dots = $("#dots", box);
+      if (!dots) { dots = document.createElementNS(NS, "g"); dots.id = "dots"; g.insertBefore(dots, arc); }
+      dots.innerHTML = [...have].filter((cc) => pt(cc)).map((cc) => { const [x, y] = pt(cc);
+        return `<g class="dot" data-cc="${cc}" transform="translate(${x} ${y})"><g class="pin-s"><circle class="dot-hit" r="10"/><circle class="dot-ring" r="6"/><circle class="dot-core" r="3.4"/></g></g>`; }).join("");
+      scalePins();
     }
 
     // hover tooltip + click to connect
     const tipEl = $("#tip");
     let hoverCc = null;
     box.addEventListener("mousemove", (e) => {
-      const p = e.target.closest?.(".c.has");
-      if (!p) { if (hoverCc) { hoverCc = null; tipEl.classList.remove("on"); } return; }
+      const p = e.target.closest?.(".dot");
+      if (!p) { if (hoverCc) { hoverCc = null; mark("hov", null); tipEl.classList.remove("on"); } return; }
       if (p.dataset.cc !== hoverCc) {
-        hoverCc = p.dataset.cc;
+        hoverCc = p.dataset.cc; mark("hov", hoverCc);
         const { list, best } = countryInfo(hoverCc);
         const nm = name(hoverCc, best?.country);
         tipEl.innerHTML = `<b>${esc(nm)}</b><small>${list.length} server${list.length === 1 ? "" : "s"}${best?.ping_ms != null ? " · best " + Math.round(best.ping_ms) + " ms" : ""} · click to connect</small>`;
@@ -595,8 +631,45 @@
       tipEl.style.top = e.clientY + 16 + "px";
     });
     box.addEventListener("mouseleave", () => { hoverCc = null; tipEl.classList.remove("on"); });
+    box.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      cancelAnimationFrame(inertia);
+      drag = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; moved = false; vx = vy = 0;
+    });
+    addEventListener("pointermove", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!moved && Math.hypot(dx, dy) < 4) return;
+      if (!moved) { moved = true; box.classList.add("dragging"); tipEl.classList.remove("on"); try { box.setPointerCapture(e.pointerId); } catch {} }
+      const now = performance.now(), dt = Math.max(now - drag.t, 1);
+      vx = dx / dt; vy = dy / dt;
+      V.x += dx; V.y += dy; drag.x = e.clientX; drag.y = e.clientY; drag.t = now;
+      applyView(false);
+    });
+    addEventListener("pointerup", (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag = null; box.classList.remove("dragging");
+      if (!moved) return;
+      let last = performance.now();       // glide to a stop
+      const step = (now) => {
+        const dt = now - last; last = now;
+        V.x += vx * dt; V.y += vy * dt;
+        const decay = Math.pow(0.992, dt); vx *= decay; vy *= decay;
+        applyView(false);
+        if (Math.hypot(vx, vy) > 0.02) inertia = requestAnimationFrame(step);
+      };
+      inertia = requestAnimationFrame(step);
+    });
+    box.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      cancelAnimationFrame(inertia);
+      zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015), true);
+    }, { passive: false });
+    box.addEventListener("dblclick", (e) => { if (!e.target.closest?.(".dot")) zoomAt(e.clientX, e.clientY, 2, true); });
+    recenterBtn.addEventListener("click", resetView);
     box.addEventListener("click", (e) => {
-      const p = e.target.closest?.(".c.has"); if (!p) return;
+      if (moved) { moved = false; return; }     // a drag is never a click
+      const p = e.target.closest?.(".dot"); if (!p) return;
       const { best } = countryInfo(p.dataset.cc);
       tipEl.classList.remove("on");
       if (best) connectTo(best.id);
@@ -608,7 +681,9 @@
       if (wide && box.parentElement !== app) { app.prepend(legendEl); app.prepend(box); }
       if (!wide && box.parentElement !== stage) { stage.prepend(legendEl); stage.prepend(box); }
     };
-    placeMap();
+    const placeRecenter = () => { const host = innerWidth >= 720 ? app : stage; if (recenterBtn.parentElement !== host) host.append(recenterBtn); };
+    placeMap(); placeRecenter();
+    addEventListener("resize", debounce(placeRecenter, 120));
     addEventListener("resize", debounce(() => { placeMap(); lastKey = ""; focus(); }, 120));
 
     return {
