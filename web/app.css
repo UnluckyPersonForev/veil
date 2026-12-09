@@ -96,11 +96,11 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .home > :not(.stage) { width: min(540px, calc(100% - 36px)); margin-inline: auto; flex: none; }
 .locs { grid-area: locs; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: color-mix(in srgb, var(--s1) 35%, var(--bg)); }
 .speed { grid-column: 2 / 4; grid-row: 1; overflow-y: auto; display: none; }
-body[data-view=speed] .home, body[data-view=speed] .locs { display: none; }
+body[data-view=speed] main.home, body[data-view=speed] .locs { display: none; }
 body[data-view=speed] .speed { display: block; }
 .settings { grid-area: home / home / locs / locs; grid-column: 2 / 4; overflow-y: auto; display: none; }
 .tabbar { display: none; }
-body[data-view=settings] .home, body[data-view=settings] .locs { display: none; }
+body[data-view=settings] main.home, body[data-view=settings] .locs { display: none; }
 body[data-view=settings] .settings { display: block; }
 
 .brand { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); margin-bottom: 14px; }
@@ -281,7 +281,7 @@ select:focus, .field:focus { outline: 2px solid var(--accent); outline-offset: 0
   .rail { display: none; }
   .home, .locs, .settings { grid-area: main; grid-column: auto; border: 0; display: none; }
   .locs { background: none; }
-  body[data-view=home] .home { display: flex; }
+  body[data-view=home] main.home { display: flex; }
   body[data-view=locations] .locs { display: flex; }
   body[data-view=settings] .settings { display: block; }
   .home { padding: 0 0 20px; }
@@ -488,7 +488,7 @@ select option { background: var(--s2); color: var(--text); }
 
 /* ---- Wide: Locations tab opens the list full width; Home brings the side-by-side back ---- */
 @media (min-width: 720px) {
-  body[data-view=locations] .home { display: none; }
+  body[data-view=locations] main.home { display: none; }
   body[data-view=locations] .locs { grid-column: 2 / 5; border-left: 0; background: color-mix(in srgb, var(--bg) 62%, transparent); }
   body[data-view=locations] .locs-head, body[data-view=locations] .locs-list { width: min(880px, 100%); margin-inline: auto; }
   body[data-view=locations] .filters { flex-direction: row; align-items: center; justify-content: space-between; }
@@ -546,9 +546,14 @@ body.maxed { border: 0; } body.maxed .rz { display: none; }
   body.fold-l[data-view=home] .app { grid-template-columns: 64px 0 minmax(0,1fr) 360px; }
   body.fold-r[data-view=home] .app { grid-template-columns: 64px 420px minmax(0,1fr) 0; }
   body.fold-l.fold-r[data-view=home] .app { grid-template-columns: 64px 0 minmax(0,1fr) 0; }
-  body.fold-l[data-view=home] .home, body.fold-r[data-view=home] .locs { visibility: hidden; overflow: hidden; border: 0; }
+  body.fold-l[data-view=home] main.home, body.fold-r[data-view=home] .locs { visibility: hidden; overflow: hidden; border: 0; }
   body.fold-l .app > .map-legend { left: 96px; }
 }
 @media (min-width: 720px) and (max-width: 1099.98px) {
   body.fold-r[data-view=home] .locs { display: none; }
 }
+
+/* ---- Your real country stays visible while connected: lighter fill + steady pin ---- */
+.map[data-state=connected] .c.home, .map[data-state=connecting] .c.home { fill: color-mix(in srgb, var(--text) 22%, var(--land)); }
+.map[data-state=connected] .pin.home .core, .map[data-state=connecting] .pin.home .core { fill: var(--text); }
+.map[data-state=connected] .pin.home .ring, .map[data-state=connecting] .pin.home .ring { display: inline; stroke: var(--text); opacity: .5; animation: none; transform: scale(1.7); }
