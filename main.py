@@ -27,6 +27,28 @@ def single_instance():
         sys.exit(0)
 
 
+def clear_stale_web_cache():
+    """WebView2 caches app.js/app.css over the local HTTP server; after an update it can keep
+    serving the old UI. Drop the HTTP + code caches whenever the app version changes."""
+    import shutil
+    from bridge import VERSION
+    marker = store.path("webview_version.txt")
+    try:
+        with open(marker, encoding="utf-8") as f:
+            if f.read().strip() == VERSION:
+                return
+    except OSError:
+        pass
+    base = store.path("webview", "EBWebView", "Default")
+    for sub in ("Cache", "Code Cache", "GPUCache", "Service Worker"):
+        shutil.rmtree(os.path.join(base, sub), ignore_errors=True)
+    try:
+        with open(marker, "w", encoding="utf-8") as f:
+            f.write(VERSION)
+    except OSError:
+        pass
+
+
 def make_tray(api, window, quit_app):
     try:
         import pystray
@@ -91,6 +113,7 @@ def main():
     single_instance()
     logging.basicConfig(filename=store.path("veil.log"), level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    clear_stale_web_cache()
     api = Api()
     minimized = "--minimized" in sys.argv
     window = webview.create_window(TITLE, os.path.join(ROOT, "web", "index.html"), js_api=api,
