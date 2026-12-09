@@ -17,7 +17,7 @@ import updater
 import store
 
 log = logging.getLogger("veil.bridge")
-VERSION = "1.2.2"
+VERSION = "1.2.3"
 DNS_PRESETS = {"cloudflare": ["1.1.1.1", "1.0.0.1"], "quad9": ["9.9.9.9", "149.112.112.112"]}
 RUN_KEY = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
 

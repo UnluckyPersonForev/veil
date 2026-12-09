@@ -443,6 +443,21 @@
     addEventListener("pointermove", move); addEventListener("pointerup", up);
   }));
 
+  /* ---------------- collapsible side panels ---------------- */
+  const foldKey = "veil.folds";
+  const applyFolds = (f) => {
+    document.body.classList.toggle("fold-l", !!f.l); document.body.classList.toggle("fold-r", !!f.r);
+    $("#foldL").title = $("#foldL").ariaLabel = f.l ? "Show connection panel" : "Hide connection panel";
+    $("#foldR").title = $("#foldR").ariaLabel = f.r ? "Show locations" : "Hide locations";
+    setTimeout(() => dispatchEvent(new Event("resize")), 300);
+  };
+  let folds = { l: false, r: false };
+  try { folds = JSON.parse(localStorage.getItem(foldKey)) || folds; } catch {}
+  applyFolds(folds);
+  const toggleFold = (side) => { folds[side] = !folds[side]; try { localStorage.setItem(foldKey, JSON.stringify(folds)); } catch {} applyFolds(folds); };
+  $("#foldL").addEventListener("click", () => toggleFold("l"));
+  $("#foldR").addEventListener("click", () => toggleFold("r"));
+
   /* ---------------- updates ---------------- */
   function showUpdate(u) {
     if (!u) return;
@@ -496,7 +511,14 @@
     function focus() {
       const sw = box.clientWidth, sh = box.clientHeight;
       if (!sw || !sh) return;
-      const s = Math.max(sw / W, sh / H), vw = sw / s, vh = sh / s;
+      const s = Math.max(sw / W, sh / H), vh = sh / s;
+      let vw = sw / s;
+      { const hp = $("#home"), lp = $("#locations");   // wide glass layout: only the open gap is visible
+        if (innerWidth >= 720 && hp && lp) {
+          const L = document.body.classList.contains("fold-l") ? 64 : hp.getBoundingClientRect().right;
+          const R = document.body.classList.contains("fold-r") || !lp.offsetParent ? innerWidth : lp.getBoundingClientRect().left;
+          if (R - L > 120) vw = (R - L) / s;
+        } }
       const A = pt(home), B = pt(dest), st = box.dataset.state;
       let P = null, k = 1;
       if (B && (st === "connected" || st === "connecting")) {
@@ -515,8 +537,10 @@
       let Tx = W / 2, Ty = H / 2 - vh / 2 + vh * (sh < 300 ? .42 : .36);
       // wide glass layout: centre P in the open gap between the left panel and the locations pane
       const hp = $("#home"), lp = $("#locations");
-      if (innerWidth >= 720 && hp && lp && lp.offsetParent) {
-        const br = box.getBoundingClientRect(), L = hp.getBoundingClientRect().right, R = lp.getBoundingClientRect().left;
+      if (innerWidth >= 720 && hp && lp) {
+        const br = box.getBoundingClientRect();
+        const L = document.body.classList.contains("fold-l") ? 64 : hp.getBoundingClientRect().right;
+        const R = document.body.classList.contains("fold-r") || !lp.offsetParent ? innerWidth : lp.getBoundingClientRect().left;
         if (R - L > 120) { Tx = W / 2 + (((L + R) / 2 - br.left) - sw / 2) / s; Ty = H / 2; }
       }
       g.style.transform = `translate(${Tx}px,${Ty}px) scale(${k}) translate(${-P[0]}px,${-P[1]}px)`;
