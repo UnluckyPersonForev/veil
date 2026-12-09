@@ -15,8 +15,11 @@ TITLE = "Veil VPN"
 
 
 def single_instance():
-    ctypes.windll.kernel32.CreateMutexW(None, False, "Global\\VeilVPN_single")
-    if ctypes.windll.kernel32.GetLastError() == 183:  # already exists -> focus it
+    k32 = ctypes.windll.kernel32
+    k32.CreateMutexW.restype = ctypes.c_void_p
+    h = k32.CreateMutexW(None, False, "Global\\VeilVPN_single")
+    # 183 = already exists; 5 = exists but owned by a copy running as admin - both mean "running"
+    if not h or k32.GetLastError() in (183, 5):
         hwnd = ctypes.windll.user32.FindWindowW(None, TITLE)
         if hwnd:
             ctypes.windll.user32.ShowWindow(hwnd, 9)
