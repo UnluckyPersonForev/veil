@@ -16,6 +16,8 @@ DEFAULTS = {
     "dns": "vpn",                   # vpn | cloudflare | quad9 | custom
     "custom_dns": "",
     "mtu": 1420,
+    "block_ads": True,              # DNS-level ad + tracker blocking while connected
+    "block_malware": False,
     "free_enabled": True,
     "airvpn_key": "",
 }

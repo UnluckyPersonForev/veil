@@ -350,6 +350,9 @@
     $("#killChip").setAttribute("aria-pressed", ks);
     $("#killText").textContent = ks ? "Kill switch on" : "Kill switch off";
     $("#killChip use").setAttribute("href", ks ? "#i-shield" : "#i-shield-off");
+    const ad = !!st.block_ads;
+    $("#adChip").setAttribute("aria-pressed", ad);
+    $("#adText").textContent = ad ? "Ad blocker on" : "Ad blocker off";
     $("#version").textContent = S.version ? `Veil ${S.version}` : "";
     renderThemes();
     applyTheme();
@@ -368,6 +371,10 @@
     setSetting(k, v);
   }));
   $("#killChip").addEventListener("click", () => setSetting("kill_switch", !S.settings.kill_switch));
+  $("#adChip").addEventListener("click", () => {
+    setSetting("block_ads", !S.settings.block_ads);
+    if (S.conn.state === "connected") toast("Reconnect to apply the ad blocker change.", "info");
+  });
 
   function renderProviders() {
     const ws = S.servers.filter((s) => s.provider === "windscribe" || (s.provider === "imported" && /windscribe/i.test(s.name)));
@@ -861,7 +868,7 @@
     }
     // pad to ~40 with extra free nodes
     while (servers.length < 40) { const i = servers.length; const d = data[i % data.length]; servers.push({ id: "s" + i, provider: "free", kind: "openvpn", country_code: d[0], country: d[1], city: d[2][0], name: `public-vpn-${i}.opengw.net`, ping_ms: base[d[0]] + 40 + i % 17, load: null, speed_note: "slower", favorite: false }); }
-    const settings = { kill_switch: true, allow_lan: true, auto_connect: "off", start_with_windows: false, close_to_tray: true, theme: "tide", dns: "vpn", custom_dns: "", mtu: 1420, free_enabled: true, airvpn_key: "" };
+    const settings = { kill_switch: true, allow_lan: true, auto_connect: "off", start_with_windows: false, close_to_tray: true, theme: "tide", dns: "vpn", custom_dns: "", mtu: 1420, block_ads: true, block_malware: false, free_enabled: true, airvpn_key: "" };
     let recents = ["s5", "s1", "s12"], state = { state: "disconnected" }, timer = null, rx = 0, tx = 0;
     const realLoc = { ip: "93.184.12.77", country_code: "ua", city: "Kyiv" };
     const loc = { current: realLoc, home: realLoc, vpn: false };

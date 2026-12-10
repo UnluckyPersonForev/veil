@@ -37,7 +37,7 @@ def connect(server, kill_switch=False, allow_lan=False, dns=None, mtu=netcfg.DEF
             if _s["kind"] == "wireguard":
                 _connect_wg(server, kill_switch, allow_lan, dns, mtu)
             else:
-                _connect_ovpn(server, kill_switch, allow_lan, timeout)
+                _connect_ovpn(server, kill_switch, allow_lan, timeout, dns)
             _s.update(state="connected", since=time.time())
         except Exception as e:
             _teardown()
@@ -61,7 +61,7 @@ def _connect_wg(server, kill_switch, allow_lan, dns, mtu):
                      mtu or iface["mtu"] or netcfg.DEFAULT_MTU)
 
 
-def _connect_ovpn(server, kill_switch, allow_lan, timeout):
+def _connect_ovpn(server, kill_switch, allow_lan, timeout, dns=None):
     path = server.get("ovpn")
     if not path:
         fd, path = tempfile.mkstemp(suffix=".ovpn", prefix="veil-")
@@ -73,8 +73,14 @@ def _connect_ovpn(server, kill_switch, allow_lan, timeout):
     _s["ovpn"] = vpn
     vpn.start()
     vpn.wait(timeout)
+    luid = netcfg.alias_to_luid(vpn_dev_node()) or next(iter(set(netcfg.list_luids()) - before), None)
+    if dns and luid:   # e.g. the ad-blocking resolver; overrides what the server pushed
+        try:
+            netcfg.set_dns(luid, dns)
+            netcfg.flush_dns()
+        except Exception:
+            pass
     if kill_switch:  # armed after connect: DNS for the remote runs in svchost, not openvpn.exe
-        luid = netcfg.alias_to_luid(vpn_dev_node()) or next(iter(set(netcfg.list_luids()) - before), None)
         firewall.enable(luid, None, None, allow_lan, app_paths=[_ovpn_exe()])
 
 

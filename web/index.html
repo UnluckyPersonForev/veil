@@ -76,9 +76,14 @@
     <section class="card conn" id="conn" data-state="disconnected">
       <div class="conn-top">
         <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Unprotected</span></span>
-        <button class="chip" id="killChip" aria-pressed="false" title="Block all internet if the VPN drops">
-          <svg class="ico sm"><use href="#i-shield"/></svg><span id="killText">Kill switch off</span>
-        </button>
+        <span class="chips-r">
+          <button class="chip" id="adChip" aria-pressed="false" title="Block ads and trackers while connected">
+            <svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6l12 12" stroke="currentColor" stroke-width="2"/></svg><span id="adText">Ad blocker off</span>
+          </button>
+          <button class="chip" id="killChip" aria-pressed="false" title="Block all internet if the VPN drops">
+            <svg class="ico sm"><use href="#i-shield"/></svg><span id="killText">Kill switch off</span>
+          </button>
+        </span>
       </div>
       <div class="conn-loc">
         <span id="connFlag" class="flag-lg"></span>
@@ -202,6 +207,10 @@
       <div class="sgroup"><h2>Protection</h2>
         <div class="srow"><div><b>Kill switch</b><small>Block all internet if the VPN drops</small></div>
           <label class="toggle"><input type="checkbox" data-setting="kill_switch"><span></span><i class="vh">Kill switch</i></label></div>
+        <div class="srow"><div><b>Block ads &amp; trackers</b><small>Ads and tracking sites never load, in every browser and app, while connected</small></div>
+          <label class="toggle"><input type="checkbox" data-setting="block_ads"><span></span><i class="vh">Block ads and trackers</i></label></div>
+        <div class="srow"><div><b>Block malware &amp; phishing</b><small>Stops known dangerous sites from loading</small></div>
+          <label class="toggle"><input type="checkbox" data-setting="block_malware"><span></span><i class="vh">Block malware and phishing</i></label></div>
         <div class="srow"><div><b>Allow local network</b><small>Printers, TVs and shares keep working</small></div>
           <label class="toggle"><input type="checkbox" data-setting="allow_lan"><span></span><i class="vh">Allow local network</i></label></div>
       </div>

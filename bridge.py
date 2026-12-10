@@ -17,8 +17,21 @@ import updater
 import store
 
 log = logging.getLogger("veil.bridge")
-VERSION = "1.3.3"
+VERSION = "1.4.0"
 DNS_PRESETS = {"cloudflare": ["1.1.1.1", "1.0.0.1"], "quad9": ["9.9.9.9", "149.112.112.112"]}
+# DNS-level blocking. Mullvad runs filtering resolvers inside its tunnel: 100.64.0.N where
+# N is a bitmask (1 ads, 2 trackers, 4 malware). Elsewhere: AdGuard public DNS
+# (default = ads + trackers; the "family"-free security set is the same pair for malware-only).
+ADGUARD_ADS = ["94.140.14.14", "94.140.15.15"]
+QUAD9_MALWARE = ["9.9.9.9", "149.112.112.112"]
+
+
+def blocking_dns(server_id, ads, malware):
+    if server_id.startswith("mv-"):
+        return [f"100.64.0.{(3 if ads else 0) | (4 if malware else 0)}"]
+    return ADGUARD_ADS if ads else QUAD9_MALWARE
+
+
 RUN_KEY = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
 
 
@@ -219,6 +232,8 @@ class Api:
             dns = DNS_PRESETS.get(s["dns"])
             if s["dns"] == "custom" and s.get("custom_dns"):
                 dns = [x.strip() for x in s["custom_dns"].split(",") if x.strip()]
+            if s.get("block_ads") or s.get("block_malware"):
+                dns = blocking_dns(sid, bool(s.get("block_ads")), bool(s.get("block_malware")))
             engine.connect(cfg, kill_switch=bool(s["kill_switch"]), allow_lan=bool(s["allow_lan"]),
                            dns=dns, mtu=int(s.get("mtu") or 1420))
             self._store.note_connected(sid)

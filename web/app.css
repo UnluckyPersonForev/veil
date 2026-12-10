@@ -593,3 +593,4 @@ body.maxed { border: 0; } body.maxed .rz { display: none; }
   pointer-events: none; animation: hintIn .4s var(--ease) both; white-space: nowrap; }
 @keyframes hintIn { from { opacity: 0; transform: translate(-50%, 6px); } }
 @media (min-width: 720px) { .app > .map-hint { position: fixed; left: calc((484px + 100vw - 360px) / 2); } body.fold-l .app > .map-hint { left: calc((64px + 100vw - 360px) / 2); } body:not([data-view=home]) .app > .map-hint { display: none; } }
+.chips-r { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
