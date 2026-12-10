@@ -77,7 +77,7 @@ class Page:
 
 async def main():
     prof = tempfile.mkdtemp(prefix="edgecdp-")
-    subprocess.Popen([EDGE, "--headless=new", f"--remote-debugging-port={PORT}", f"--user-data-dir={prof}",
+    subprocess.Popen([EDGE, "--headless=new", "--disable-renderer-backgrounding", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", f"--remote-debugging-port={PORT}", f"--user-data-dir={prof}",
                       "--allow-file-access-from-files", "--hide-scrollbars", "--window-size=1200,760", "about:blank"])
     for _ in range(60):
         try:
@@ -93,6 +93,8 @@ async def main():
             for d in ("Runtime", "Log", "Page"):
                 await p.send(f"{d}.enable")
             await p.send("Emulation.setDeviceMetricsOverride", width=1200, height=760, deviceScaleFactor=1, mobile=False)
+            # functional check: headless paints only on demand, so cross-fades (view transitions) stall; the app skips them under reduced motion
+            await p.send("Emulation.setEmulatedMedia", features=[{"name": "prefers-reduced-motion", "value": "reduce"}])
             await p.send("Page.navigate", url=URL + "#settings")
             await asyncio.sleep(2.5)
             await p.js("document.querySelector('#themes').scrollIntoView({block:'center'})")
@@ -115,11 +117,12 @@ async def main():
             await p.click('.tcol[data-k=text] .hex')
             await p.js("const h=document.querySelector('.tcol[data-k=text] .hex'); h.select()")
             await p.type("#3a3f4a"); await asyncio.sleep(.3)
+            await p.js("new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 300); })")
             fails = await p.js("document.querySelectorAll('#tedChecks li.no').length")
             assert fails > 0, "low-contrast text not flagged"
             await p.shot("3-contrast-warn")
             await p.click("#tedFix")
-            await p.js("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")   # preview() renders on the next frame
+            await p.js("new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 300); })")   # preview() renders on the next frame
             fails = await p.js("document.querySelectorAll('#tedChecks li.no').length")
             assert fails == 0, f"Fix contrast left {fails} failing: " + str(await p.js("[...document.querySelectorAll('#tedChecks li.no')].map(l=>l.textContent)")) + str(await p.js("JSON.stringify(window.veilTheme && 0)"))
             await p.shot("4-contrast-fixed")
@@ -167,7 +170,11 @@ async def main():
             await p.click("#askNo"); await asyncio.sleep(.3)
             assert await p.js("document.querySelectorAll('.tcard').length") == 3
             await p.move('.tcard[data-cid=custom-sunset-copy] .theme'); await p.click('.tcard[data-cid=custom-sunset-copy] [data-tact=del]')
-            await p.click("#askYes"); await asyncio.sleep(.8)
+            await asyncio.sleep(.4)   # confirm box animates in
+            await p.click("#askYes")
+            for _ in range(30):       # re-render runs inside a view transition; headless only paints on demand, so ask for frames
+                if await p.js("new Promise(r => { const n = () => r(document.querySelectorAll('.tcard').length); requestAnimationFrame(n); setTimeout(n, 150); })") == 2: break
+                await asyncio.sleep(.1)
             st = await p.js("({n: document.querySelectorAll('.tcard').length, theme: document.documentElement.dataset.theme})")
             assert st == {"n": 2, "theme": "tide"}, st
             await p.shot("9-after-delete")

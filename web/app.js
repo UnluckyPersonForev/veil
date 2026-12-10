@@ -850,10 +850,68 @@
     $("#updStatus").textContent = `Version ${u.version} is ready to install.`;
     $("#installUpdBtn").hidden = false;
   }
+  // ---- update screen: covers the whole window from Update until Veil closes for the installer ----
+  const UPD = { t0: 0, lastT: 0, lastB: 0, rate: 0 };
+  const fmtMB = (b) => (b / 1048576).toFixed(1);
+  function updStage(stage) {
+    const d = $("#updDlg"), order = ["download", "install", "restart"], k = order.indexOf(stage);
+    d.dataset.stage = stage;
+    $("#updTitle").textContent = stage === "error" ? "Update didn’t finish" : "Updating Veil";
+    $$("#updSteps li").forEach((li, i) => { li.className = k < 0 ? (i === 0 ? "on" : "") : i < k ? "done" : i === k ? "on" : ""; });
+    $("#updCancel").hidden = stage !== "download";
+    $("#updRetry").hidden = stage !== "error";
+    if (stage === "error") { $("#updCancel").hidden = false; $("#updCancel").textContent = "Close"; } else $("#updCancel").textContent = "Cancel";
+  }
+  function openUpdScreen() {
+    const d = $("#updDlg"), u = S.update || {};
+    $("#updVer").textContent = u.version ? `${S.version || ""} → ${u.version}`.replace(/^ → /, "Version ") : "";
+    $("#updPct").textContent = "0%"; $("#updFill").style.width = "0%"; $("#updBarEl").setAttribute("aria-valuenow", 0);
+    $("#updLine").textContent = "Starting download…";
+    $("#updNote").textContent = S.conn.state === "connected" ? "Your VPN turns off for a few seconds while Veil restarts." : "";
+    Object.assign(UPD, { t0: performance.now(), lastT: performance.now(), lastB: 0, rate: 0 });
+    updStage("download");
+    if (!d.open) d.showModal();
+    $("#updCancel").focus();
+  }
+  function onUpdProgress(p) {
+    const d = $("#updDlg");
+    if (!d.open && p.stage !== "cancelled") openUpdScreen();
+    if (p.stage === "cancelled") { closeDlg(d); resetUpdButtons(); return; }
+    if (p.error || p.stage === "error") {
+      updStage("error"); $("#updPct").textContent = "!";
+      $("#updLine").textContent = "The download stopped. Check your internet and try again.";
+      resetUpdButtons(); return;
+    }
+    if (p.stage === "install") {
+      updStage("install"); $("#updPct").textContent = "100%"; $("#updFill").style.width = "100%";
+      $("#updLine").textContent = "Installing… Veil closes and opens again by itself.";
+      setTimeout(() => { if (d.open && d.dataset.stage === "install") { updStage("restart"); $("#updLine").textContent = "Reopening Veil…"; } }, 2500);
+      return;
+    }
+    const f = Math.max(0, Math.min(1, p.progress || 0)), pc = Math.floor(f * 100), now = performance.now();
+    $("#updPct").textContent = pc + "%"; $("#updFill").style.width = (f * 100).toFixed(1) + "%"; $("#updBarEl").setAttribute("aria-valuenow", pc);
+    if (p.total) {
+      const dt = (now - UPD.lastT) / 1000;
+      if (dt >= .4) { const r = (p.done - UPD.lastB) / dt; UPD.rate = UPD.rate ? UPD.rate * .6 + r * .4 : r; UPD.lastT = now; UPD.lastB = p.done; }
+      const left = UPD.rate > 0 ? Math.ceil((p.total - p.done) / UPD.rate) : null;
+      $("#updLine").textContent = [`${fmtMB(p.done)} of ${fmtMB(p.total)} MB`, UPD.rate > 0 && `${fmtMB(UPD.rate)} MB/s`,
+        left != null && (left < 60 ? `about ${Math.max(1, left)} s left` : `about ${Math.ceil(left / 60)} min left`)].filter(Boolean).join(" · ");
+    } else $("#updLine").textContent = "Downloading…";
+    $("#updateText").textContent = `Downloading update… ${pc}%`; $("#updStatus").textContent = `Downloading… ${pc}%`;
+  }
+  function resetUpdButtons() { $("#updateNow").disabled = false; $("#installUpdBtn").disabled = false; }
+  $("#updCancel").addEventListener("click", () => {
+    const d = $("#updDlg");
+    if (d.dataset.stage === "download") { $("#updLine").textContent = "Cancelling…"; call("cancel_update").catch(() => {}); }
+    else { closeDlg(d); resetUpdButtons(); }
+  });
+  $("#updRetry").addEventListener("click", () => doUpdate());
+  $("#updDlg").addEventListener("cancel", (e) => { e.preventDefault(); if ($("#updDlg").dataset.stage !== "install" && $("#updDlg").dataset.stage !== "restart") $("#updCancel").click(); });
   const doUpdate = () => {
     $("#updateNow").disabled = true; $("#installUpdBtn").disabled = true;
-    $("#updateBar").hidden = false; $("#updateText").textContent = "Downloading update…";
-    call("install_update").catch(() => {});
+    $("#updateBar").hidden = true;
+    openUpdScreen();
+    call("install_update").catch(() => onUpdProgress({ stage: "error" }));
   };
   $("#updateNow").addEventListener("click", doUpdate);
   $("#installUpdBtn").addEventListener("click", doUpdate);
@@ -1214,8 +1272,7 @@
       else if (kind === "update") showUpdate(p);
       else if (kind === "update_none") $("#updStatus").textContent = p && p.error ? "Couldn't reach GitHub." : "You have the latest version.";
       else if (kind === "update_progress") {
-        if (p && p.error) { $("#updateNow").disabled = false; $("#installUpdBtn").disabled = false; $("#updateText").textContent = "Update failed. Try again."; }
-        else { const pc = Math.round((p.progress || 0) * 100); $("#updateText").textContent = `Downloading update… ${pc}%`; $("#updStatus").textContent = `Downloading… ${pc}%`; }
+        onUpdProgress(p || {});
       }
       else if (kind === "settings") { S.settings = p || {}; renderSettings(); renderProviders(); }
     },
@@ -1280,7 +1337,7 @@
       { ts: now - 86400, ping: 13.8, jitter: 1.4, down: 418.1, up: 97.5, vpn: false, server: "" },
       { ts: now - 86400 * 2.3, ping: 118.0, jitter: 9.6, down: 61.7, up: 18.2, vpn: true, server: "New York, United States" },
     ];
-    let spCancel = false, fastSpeed = false;
+    let spCancel = false, fastSpeed = false; let updCancel = false;
     const emit = (k, p) => setTimeout(() => window.veil.on(k, p), 0);
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const doConnect = async (id, fast) => {
@@ -1334,9 +1391,20 @@
         })();
         return true;
       },
+      install_update: async () => {
+        updCancel = false;
+        (async () => {
+          const total = 33.9 * 1048576;
+          for (let i = 1; i <= 60; i++) { if (updCancel) { emit("update_progress", { stage: "cancelled" }); return; } await wait(70 + (i % 7) * 15); window.veil.on("update_progress", { stage: "download", progress: i / 60, done: total * i / 60, total }); }
+          window.veil.on("update_progress", { stage: "install" });
+        })();
+        return true;
+      },
+      cancel_update: async () => { updCancel = true; },
       open_logs: async () => { emit("toast", { text: "Logs open in Explorer in the real app.", level: "info" }); },
     };
     const h = location.hash;
+    if (h.includes("upd")) setTimeout(() => { showUpdate({ version: "1.9.0", notes: "" }); if (h.includes("updating")) doUpdate(); }, 150);
     if (h.includes("connected")) setTimeout(() => doConnect(h.includes("-us") ? "s4" : "s0", true), 50);
     if (h.includes("connecting")) setTimeout(() => { const s = servers[4]; state = { state: "connecting", server: s }; emit("state", state); }, 50);
     const th = h.match(/theme-([\w-]+)/); if (th) settings.theme = th[1];

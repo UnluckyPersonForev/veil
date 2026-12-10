@@ -107,7 +107,7 @@
         <div class="rate"><svg class="ico sm up"><use href="#i-up"/></svg><span id="txRate" class="mono">0 B/s</span></div>
         <canvas id="spark" class="spark" height="36" aria-hidden="true"></canvas>
       </div>
-      <button class="btn-connect" id="connectBtn"><svg class="ico"><use href="#i-power"/></svg><span id="connectText">Quick connect</span></button>
+      <button class="btn-connect" id="connectBtn"><span class="cspin" aria-hidden="true"></span><svg class="ico"><use href="#i-power"/></svg><span id="connectText">Quick connect</span></button>
       <p class="error-line" id="errLine" hidden></p>
     </section>
 
@@ -292,8 +292,8 @@
   <form class="ted-in" id="tedForm" method="dialog" novalidate autocomplete="off">
     <header class="ted-head"><h2 id="tedTitle">Create theme</h2>
       <button type="button" class="icon-btn" data-ted="cancel" aria-label="Close without saving"><svg class="ico sm"><use href="#i-x"/></svg></button></header>
-    <div class="ted-body">
     <div class="tprev" id="tedPrev" aria-label="Preview of the main screen" role="img">
+      <span class="tp-label">Preview</span>
       <div class="tp-bar"><svg class="ico sm"><use href="#i-logo"/></svg><b>Veil</b><span>VPN</span><em class="tp-state">Protected</em></div>
       <div class="tp-main">
         <div class="tp-card">
@@ -302,7 +302,7 @@
           <svg class="tp-spark" viewBox="0 0 100 22" preserveAspectRatio="none"><path class="d" d="M0 15 L10 9 L20 12 L30 6 L40 10 L50 4 L60 9 L70 5 L80 11 L90 7 L100 9"/><path class="u" d="M0 19 L12 17 L24 18 L36 16 L48 18 L60 15 L72 17 L84 16 L100 17"/></svg>
           <span class="tp-btn">Quick connect</span>
         </div>
-        <svg class="tp-map" viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice">
+        <svg class="tp-map" viewBox="0 0 120 80" preserveAspectRatio="xMidYMid meet">
           <path class="l" d="M8 18q10-9 26-6 9 3 8 12-2 9-10 11-6 9-14 6-12-4-10-23Z"/>
           <path class="l" d="M24 44q8-2 11 6 2 12-5 22-6-4-7-14-1-9 1-14Z"/>
           <path class="l h" d="M52 14q12-6 22-1 3 6-3 10-8 3-14 1-7-3-5-10Z"/>
@@ -313,8 +313,10 @@
           <circle class="tp-dot s" cx="20" cy="22" r="1.4"/><circle class="tp-dot s" cx="30" cy="54" r="1.4"/><circle class="tp-dot s" cx="62" cy="44" r="1.4"/><circle class="tp-dot s" cx="104" cy="24" r="1.4"/>
         </svg>
       </div>
+      <div class="tp-row tp-wide"><span class="tp-flag de"></span><span class="tp-name">Germany<small>Frankfurt · 2 servers</small></span><span class="tp-ping">28 ms</span><span class="tp-go">Connect</span></div>
       <div class="tp-row"><span class="tp-flag"></span><span class="tp-name">Netherlands<small>2 servers</small></span><span class="tp-ping">33 ms</span><span class="tp-ping a">96 ms</span><span class="tp-go">Connect</span></div>
     </div>
+    <div class="ted-body">
       <label class="tfield"><span>Name</span>
         <input class="field" id="tedName" maxlength="24" required placeholder="My theme" spellcheck="false">
         <small class="terr" id="tedNameErr" hidden>Give your theme a name.</small></label>
@@ -343,8 +345,6 @@
         <div class="tcheck-h"><b id="tedCheckT">Readability</b>
           <button type="button" class="btn sm" id="tedFix"><svg class="ico sm"><use href="#i-wand"/></svg>Fix contrast</button></div>
         <ul id="tedChecks"></ul>
-        <div class="tprev" aria-hidden="true"><span class="tp-pill"><i></i>Protected</span><span class="tp-btn">Connect</span>
-          <span class="tp-ping g">24 ms</span><span class="tp-ping a">96 ms</span><span class="tp-ping r">210 ms</span><span class="tp-a2">Upload</span></div>
       </section>
     </div>
     <footer class="ted-foot">
@@ -353,6 +353,26 @@
   </form>
 </dialog>
 
+<dialog class="upd" id="updDlg" aria-labelledby="updTitle" aria-describedby="updLine">
+  <div class="upd-in">
+    <div class="upd-logo"><svg class="ico"><use href="#i-logo"/></svg></div>
+    <h2 id="updTitle">Updating Veil</h2>
+    <p class="upd-ver" id="updVer"></p>
+    <div class="upd-pct" id="updPct" aria-hidden="true">0%</div>
+    <div class="upd-bar" role="progressbar" aria-labelledby="updTitle" id="updBarEl" aria-valuemin="0" aria-valuemax="100"><i id="updFill"></i></div>
+    <p class="upd-line" id="updLine" aria-live="polite">Starting download…</p>
+    <ol class="upd-steps" id="updSteps">
+      <li data-step="download"><span class="n">1</span>Download</li>
+      <li data-step="install"><span class="n">2</span>Install</li>
+      <li data-step="restart"><span class="n">3</span>Reopen Veil</li>
+    </ol>
+    <p class="upd-note" id="updNote"></p>
+    <div class="upd-foot" id="updFoot">
+      <button type="button" class="btn ghost" id="updCancel">Cancel</button>
+      <button type="button" class="btn primary" id="updRetry" hidden>Try again</button>
+    </div>
+  </div>
+</dialog>
 <dialog class="ask" id="askDlg" aria-labelledby="askTitle" aria-describedby="askText">
   <form method="dialog" class="ask-in">
     <h2 id="askTitle"></h2><p id="askText"></p>

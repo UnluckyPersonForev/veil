@@ -18,7 +18,7 @@ import updater
 import store
 
 log = logging.getLogger("veil.bridge")
-VERSION = "1.8.1"
+VERSION = "1.9.0"
 DNS_PRESETS = {"cloudflare": ["1.1.1.1", "1.0.0.1"], "quad9": ["9.9.9.9", "149.112.112.112"]}
 # DNS-level blocking. Mullvad runs filtering resolvers inside its tunnel: 100.64.0.N where
 # N is a bitmask (1 ads, 2 trackers, 4 malware). Elsewhere: AdGuard public DNS
@@ -417,21 +417,35 @@ class Api:
         info = getattr(self, "_update", None)
         if not info:
             return False
+        self._upd_cancel = False
+        last = [-1.0]
+
+        def progress(done, total):
+            f = done / total
+            if f - last[0] >= 0.005 or done >= total:      # ~200 pushes max
+                last[0] = f
+                self._push("update_progress", {"stage": "download", "progress": f, "done": done, "total": total})
+
         def run():
             try:
-                path = updater.download(info, lambda f: self._push("update_progress", {"progress": f}))
+                path = updater.download(info, progress, lambda: self._upd_cancel)
+                self._push("update_progress", {"stage": "install"})
                 try:
                     engine.disconnect()
                 except Exception:
                     pass
                 updater.run_installer(path)
-                threading.Timer(0.8, lambda: os._exit(0)).start()
+                threading.Timer(1.5, lambda: os._exit(0)).start()   # let the screen show "Installing"
+            except updater.Cancelled:
+                self._push("update_progress", {"stage": "cancelled"})
             except Exception as e:
                 log.exception("update failed")
-                self._push("update_progress", {"error": str(e)})
-                self._toast("Update download failed. Try again later.", "error")
+                self._push("update_progress", {"stage": "error", "error": str(e)})
         threading.Thread(target=run, daemon=True).start()
         return True
+
+    def cancel_update(self):
+        self._upd_cancel = True
 
     def open_logs(self):
         os.startfile(store.data_dir())

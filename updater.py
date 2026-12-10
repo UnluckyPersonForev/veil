@@ -61,18 +61,25 @@ def check(current):
     return info if info and _ver(info["version"]) > _ver(current) else None
 
 
-def download(info, progress=None):
+class Cancelled(Exception):
+    pass
+
+
+def download(info, progress=None, cancelled=None):
+    """progress(done_bytes, total_bytes); cancelled() -> True stops the download (raises Cancelled)."""
     path = os.path.join(tempfile.gettempdir(), f"VeilInstaller-{info['version']}.exe")
     req = urllib.request.Request(info["url"], headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=30) as r, open(path + ".part", "wb") as f:
         total, done = int(r.headers.get("Content-Length") or info.get("size") or 0), 0
         while True:
+            if cancelled and cancelled():
+                raise Cancelled()
             chunk = r.read(256 * 1024)
             if not chunk:
                 break
             f.write(chunk); done += len(chunk)
             if progress and total:
-                progress(done / total)
+                progress(done, total)
     os.replace(path + ".part", path)
     return path
 
