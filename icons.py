@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 
 import store
 
-ACCENTS = {"tide": "#19d3b0", "ember": "#ff9442", "glacier": "#2f5f99", "moss": "#b8bb26", "midnight": "#3ad6ff", "rose": "#a04f67", "halflife": "#ff8c1a"}
+ACCENTS = {"tide": "#19d3b0", "ember": "#ff9442", "glacier": "#2f5f99", "moss": "#b8bb26", "midnight": "#3ad6ff", "rose": "#a04f67", "halflife": "#ff8c1a", "retrowave": "#ff3e9a", "bit": "#33ff66"}
 BG = (10, 18, 20, 255)
 GREY = (140, 146, 160, 255)
 

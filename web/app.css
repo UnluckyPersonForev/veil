@@ -96,6 +96,35 @@
   color-scheme: dark;
 }
 
+:root[data-theme=retrowave] {
+  --bg: #12071f; --s1: #1a0b2e; --s2: #241040; --s3: #301653;
+  --line: rgba(255,120,220,.09); --line2: rgba(255,120,220,.16);
+  --text: #f7eaff; --muted: #c3a6dc; --faint: #8a6aa8;
+  --accent: #ff3e9a; --accent-h: #ff63ae; --on-accent: #1a0010; --accent-soft: rgba(255,62,154,.16);
+  --accent2: #2de2e6;
+  --ok: #2de2e6; --ok-soft: rgba(45,226,230,.14);
+  --bad: #ff6b6b; --bad-soft: rgba(255,107,107,.14);
+  --warn: #ffd319; --warn-soft: rgba(255,211,25,.14);
+  --land: #241046; --land-has: #3a1a66; --land-line: #12071f;
+  --shadow: 0 14px 40px rgba(0,0,0,.5), 0 0 30px rgba(255,62,154,.06);
+  color-scheme: dark;
+}
+:root[data-theme=bit] {
+  --font: "Cascadia Mono", "Consolas", "Lucida Console", monospace;
+  --r-lg: 4px; --r: 3px; --r-sm: 2px;
+  --bg: #030803; --s1: #071207; --s2: #0b1a0b; --s3: #112411;
+  --line: rgba(80,255,120,.12); --line2: rgba(80,255,120,.22);
+  --text: #b8ffc6; --muted: #6fd48a; --faint: #3f8a52;
+  --accent: #33ff66; --accent-h: #66ff8f; --on-accent: #021204; --accent-soft: rgba(51,255,102,.13);
+  --accent2: #ffb000;
+  --ok: #33ff66; --ok-soft: rgba(51,255,102,.13);
+  --bad: #ff5f4a; --bad-soft: rgba(255,95,74,.14);
+  --warn: #ffb000; --warn-soft: rgba(255,176,0,.14);
+  --land: #0c1f0e; --land-has: #15391a; --land-line: #030803;
+  --shadow: 0 0 0 1px rgba(51,255,102,.08), 0 10px 30px rgba(0,0,0,.6);
+  color-scheme: dark;
+}
+
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; }
@@ -692,3 +721,12 @@ body[data-view=settings] .sgroup:nth-child(n+5) { animation-delay: .09s; }
 }
 #connectBtn { transition: transform .12s var(--ease), background-color .25s, border-color .25s, color .25s; } #connectBtn:active { transform: scale(.98); }
 .map > svg.anim.fly { transition: transform .7s cubic-bezier(.22,.8,.2,1); }
+
+/* ---- theme flourishes (background only, never over content) ---- */
+:root[data-theme=retrowave] body { background:
+  radial-gradient(120% 60% at 50% 110%, rgba(255,62,154,.22), transparent 60%),
+  radial-gradient(80% 50% at 50% 100%, rgba(45,226,230,.10), transparent 70%), var(--bg); }
+:root[data-theme=bit] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 100;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,.18) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }
+:root[data-theme=bit] .tb-title, :root[data-theme=bit] h1, :root[data-theme=bit] h2 { letter-spacing: .04em; text-transform: uppercase; }
+:root[data-theme=bit] .map .c { stroke-width: .8; }

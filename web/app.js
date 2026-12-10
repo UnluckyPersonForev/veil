@@ -68,6 +68,8 @@
     { id: "midnight", name: "Midnight", note: "True black, cyan, pink", c: ["#000000", "#ff6ac1", "#3ad6ff"] },
     { id: "rose", name: "Rose", note: "Dawn paper, rose, pine", c: ["#faf4ed", "#286983", "#a04f67"] },
     { id: "halflife", name: "Half-Life", note: "Industrial grey, HEV orange", c: ["#0d0f0e", "#8fb7c7", "#ff8c1a"] },
+    { id: "retrowave", name: "Retrowave", note: "Neon night, pink, cyan", c: ["#12071f", "#2de2e6", "#ff3e9a"] },
+    { id: "bit", name: "8-Bit", note: "Old computer, phosphor green", c: ["#030803", "#ffb000", "#33ff66"] },
     { id: "system", name: "Match system", note: "Tide or Glacier" },
   ];
   const LEGACY = { dark: "tide", light: "glacier" };
