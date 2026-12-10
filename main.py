@@ -64,8 +64,27 @@ def make_tray(api, window, quit_app):
         window.show(); window.restore()
 
     def label(sid):
+        """'Toronto, Canada · Server 203' - even before the server list has loaded."""
+        import re
+        from providers import countries
         s = providers.get_server(sid) or {}
-        return ", ".join(x for x in (s.get("city"), s.get("country")) if x) or sid
+        place = ", ".join(x for x in (s.get("city"), s.get("country")) if x)
+        num = re.search(r"(\d+)$", s.get("name") or sid)
+        if not place and sid.startswith("mv-"):          # Mullvad: real city from the cached relay list
+            try:
+                if sid not in providers.mullvad._relays:
+                    providers.mullvad.list_servers()
+                r = providers.mullvad._relays.get(sid) or {}
+                place = ", ".join(x for x in (r.get("city_name"), r.get("country_name")) if x)
+            except Exception:
+                pass
+        if not place:
+            m = re.match(r"mv-([a-z]{2})-([a-z]{3})-wg-0*(\d+)$", sid)          # last resort: mv-ca-tor-wg-203
+            if m:
+                place = f"{m.group(2).upper()}, {countries.name(m.group(1))}"
+            elif sid.startswith("free-"):
+                place = f"{countries.name(sid[5:7])} (free)"
+        return f"{place} · Server {num.group(1)}" if place and num else (place or sid)
 
     def recent_item(sid):
         return pystray.MenuItem(label(sid), lambda *_: api.connect(sid))
@@ -78,8 +97,16 @@ def make_tray(api, window, quit_app):
         st = api.conn_state()
         connected = st == "connected"
         srv = (api._state.get("server") or {}) if connected else {}
-        status = f"Protected · {srv.get('country', '')}" if connected else st.capitalize() if st != "disconnected" else "Not protected"
-        recents = [r for r in api._store.recents if r][:3]
+        if connected:
+            status = f"Protected · {srv.get('country') or label(srv.get('id', ''))}"
+        elif st == "error":
+            status = "Not protected — connection failed"
+        else:
+            status = st.capitalize() if st != "disconnected" else "Not protected"
+        recents = [r for r in api._store.recents if r]
+        if providers._last:                     # list loaded: hide recents whose server is gone
+            recents = [r for r in recents if providers.get_server(r)]
+        recents = recents[:3]
         return pystray.Menu(
             pystray.MenuItem(status, None, enabled=False),
             pystray.Menu.SEPARATOR,
@@ -103,7 +130,8 @@ def make_tray(api, window, quit_app):
 
     def on_state(state):
         tray.icon = icons["on" if state == "connected" else "off"]
-        tray.title = f"{TITLE} — {'Protected' if state == 'connected' else state.capitalize()}"
+        tray.title = f"{TITLE} — " + ("Protected" if state == "connected" else
+                                       "Not protected (connection failed)" if state == "error" else state.capitalize())
         tray.menu = menu()
     threading.Thread(target=tray.run, daemon=True).start()
     return tray, on_state

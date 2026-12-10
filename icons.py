@@ -11,8 +11,13 @@ BG = (10, 18, 20, 255)
 GREY = (140, 146, 160, 255)
 
 
+def accent_hex(theme):
+    """Theme accent as #rrggbb; custom themes are looked up in the saved settings."""
+    return store.custom_accent(theme) or ACCENTS.get(theme, ACCENTS["tide"])
+
+
 def accent(theme):
-    h = ACCENTS.get(theme, ACCENTS["tide"]).lstrip("#")
+    h = accent_hex(theme).lstrip("#")
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
 
 
@@ -33,7 +38,7 @@ def tray_pair(theme):
 
 def set_window_icon(hwnd, theme):
     """Swap the window/taskbar icon (WM_SETICON) to the theme colour."""
-    path = store.path("cache", f"icon_{theme}.ico")
+    path = store.path("cache", f"icon_{accent_hex(theme).lstrip('#')}.ico")  # keyed by colour: custom themes can change
     if not os.path.exists(path):
         draw(accent(theme)).save(path, sizes=[(16, 16), (32, 32), (48, 48), (256, 256)])
     u = ctypes.windll.user32

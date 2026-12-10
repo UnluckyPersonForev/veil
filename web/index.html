@@ -45,6 +45,11 @@
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
     <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.2 17.5A9 9 0 1 1 19.8 17.5"/><path d="m12 13 4-5"/><circle cx="12" cy="13" r="1.3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+    <symbol id="i-wand" viewBox="0 0 24 24"><path d="m4 20 11-11M15 4v2M19 8h2M18 5l1-1M13 3l.5 1.5M20 11l1 .5"/><path d="m13 7 4 4"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-flag-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></symbol>
   </defs>
@@ -241,7 +246,7 @@
       </div>
 
       <div class="sgroup"><h2>App</h2>
-        <div class="srow col"><div><b>Theme</b><small>Applies instantly</small></div>
+        <div class="srow col"><div><b>Theme</b><small>Applies instantly. Make your own with Create theme</small></div>
           <div class="themes" id="themes" role="radiogroup" aria-label="Theme"></div></div>
         <div class="srow"><div><b>Start with Windows</b></div>
           <label class="toggle"><input type="checkbox" data-setting="start_with_windows"><span></span><i class="vh">Start with Windows</i></label></div>
@@ -283,6 +288,55 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="tip" id="tip" role="tooltip"></div>
 <script src="world.js"></script>
+<dialog class="ted" id="themeEd" aria-labelledby="tedTitle">
+  <form class="ted-in" id="tedForm" method="dialog" novalidate autocomplete="off">
+    <header class="ted-head"><h2 id="tedTitle">Create theme</h2>
+      <button type="button" class="icon-btn" data-ted="cancel" aria-label="Close without saving"><svg class="ico sm"><use href="#i-x"/></svg></button></header>
+    <div class="ted-body">
+      <label class="tfield"><span>Name</span>
+        <input class="field" id="tedName" maxlength="24" required placeholder="My theme" spellcheck="false">
+        <small class="terr" id="tedNameErr" hidden>Give your theme a name.</small></label>
+      <div class="trow2">
+        <label class="tfield"><span>Start from</span><select id="tedFrom" aria-describedby="tedFromHint"></select></label>
+        <div class="tfield"><span id="tedModeL">Mode</span>
+          <div class="seg" role="radiogroup" aria-labelledby="tedModeL" id="tedMode">
+            <button type="button" role="radio" data-mode="dark">Dark</button><button type="button" role="radio" data-mode="light">Light</button></div></div>
+      </div>
+      <small class="thint" id="tedFromHint">Copies its colours, font and corners.</small>
+      <div class="tcolors" id="tedColors"></div>
+      <div class="trow2">
+        <label class="tfield"><span>Font</span><select id="tedFont">
+          <option value="system">System</option><option value="rounded">Rounded</option><option value="serif">Serif</option>
+          <option value="mono">Mono</option><option value="retro">Retro</option></select></label>
+        <label class="tfield"><span>Corners <output id="tedRadiusV">16 px</output></span>
+          <input type="range" id="tedRadius" min="0" max="20" step="1" value="16"></label>
+      </div>
+      <div class="tflags">
+        <label class="tflag"><span><b>Background glow</b><small>Soft light from the bottom</small></span>
+          <span class="toggle"><input type="checkbox" id="tedGlow"><span></span></span></label>
+        <label class="tflag"><span><b>Scanlines</b><small>Old-monitor lines</small></span>
+          <span class="toggle"><input type="checkbox" id="tedScan"><span></span></span></label>
+      </div>
+      <section class="tcheck" aria-labelledby="tedCheckT">
+        <div class="tcheck-h"><b id="tedCheckT">Readability</b>
+          <button type="button" class="btn sm" id="tedFix"><svg class="ico sm"><use href="#i-wand"/></svg>Fix contrast</button></div>
+        <ul id="tedChecks"></ul>
+        <div class="tprev" aria-hidden="true"><span class="tp-pill"><i></i>Protected</span><span class="tp-btn">Connect</span>
+          <span class="tp-ping g">24 ms</span><span class="tp-ping a">96 ms</span><span class="tp-ping r">210 ms</span><span class="tp-a2">Upload</span></div>
+      </section>
+    </div>
+    <footer class="ted-foot">
+      <button type="button" class="btn ghost" data-ted="cancel">Cancel</button>
+      <button type="submit" class="btn primary" id="tedSave">Save theme</button></footer>
+  </form>
+</dialog>
+
+<dialog class="ask" id="askDlg" aria-labelledby="askTitle" aria-describedby="askText">
+  <form method="dialog" class="ask-in">
+    <h2 id="askTitle"></h2><p id="askText"></p>
+    <div class="ask-foot"><button class="btn ghost" value="no" id="askNo">Cancel</button><button class="btn" value="yes" id="askYes">OK</button></div>
+  </form>
+</dialog>
 <script src="app.js"></script>
 </body>
 </html>

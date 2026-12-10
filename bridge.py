@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 import webbrowser
 
@@ -17,13 +18,43 @@ import updater
 import store
 
 log = logging.getLogger("veil.bridge")
-VERSION = "1.7.0"
+VERSION = "1.8.0"
 DNS_PRESETS = {"cloudflare": ["1.1.1.1", "1.0.0.1"], "quad9": ["9.9.9.9", "149.112.112.112"]}
 # DNS-level blocking. Mullvad runs filtering resolvers inside its tunnel: 100.64.0.N where
 # N is a bitmask (1 ads, 2 trackers, 4 malware). Elsewhere: AdGuard public DNS
 # (default = ads + trackers; the "family"-free security set is the same pair for malware-only).
 ADGUARD_ADS = ["94.140.14.14", "94.140.15.15"]
 QUAD9_MALWARE = ["9.9.9.9", "149.112.112.112"]
+
+
+GONE_MSG = "That server is no longer available. Pick another location."
+
+
+class ServerGone(Exception):
+    def __str__(self):
+        return GONE_MSG
+
+
+def friendly_error(e):
+    """One plain sentence for the connect error line; the raw exception stays in the log."""
+    if isinstance(e, (ServerGone, KeyError)):
+        return GONE_MSG
+    if isinstance(e, providers.mullvad.MullvadError):
+        return str(e)
+    if isinstance(e, providers.airvpn.AirVPNError):
+        t = str(e)
+        if "key not set" in t:
+            return "Add your AirVPN API key in Settings → Providers."
+        if "unknown AirVPN server" in t:
+            return GONE_MSG
+        return f"AirVPN refused the connection: {t}." if t else "AirVPN refused the connection."
+    if isinstance(e, TimeoutError):
+        return "The server didn't answer in time. Try another location."
+    if isinstance(e, (ConnectionError, urllib.error.URLError)):
+        return "Couldn't reach the server. Check your internet and try again."
+    if isinstance(e, ValueError):
+        return "This server's config is broken. Re-import it or pick another location."
+    return "Couldn't connect. Try another location."
 
 
 def blocking_dns(server_id, ads, malware):
@@ -217,7 +248,12 @@ class Api:
         if not self._lock.acquire(blocking=False):
             return
         try:
-            server = providers.get_server(sid) or {"id": sid}
+            server = providers.get_server(sid)
+            if not server:                     # connect before the list loaded (auto-connect, tray Recent)
+                self._load_servers()
+                server = providers.get_server(sid)
+            if not server:
+                raise ServerGone()
             if engine.status().get("state") == "connected":
                 self._set_state(state="disconnecting")
                 engine.disconnect()
@@ -250,7 +286,7 @@ class Api:
                 engine.disconnect()
             except Exception:
                 pass
-            self._set_state(state="error", error=str(e) or e.__class__.__name__, since=None)
+            self._set_state(state="error", error=friendly_error(e), since=None)
         finally:
             self._lock.release()
 
@@ -299,15 +335,16 @@ class Api:
 
     def set_setting(self, key, value):
         self._store.set(key, value)
-        if key == "theme" and getattr(self, "_on_theme", None):
+        if key in ("theme", "custom_themes") and getattr(self, "_on_theme", None):
             try:
-                self._on_theme(value)
+                self._on_theme(self._store.get("theme"))   # store may have fallen back to tide
             except Exception:
                 log.exception("theme icon")
         if key == "start_with_windows":
             self._set_autostart(bool(value))
         if key in ("free_enabled", "airvpn_key"):
             self.refresh_servers()
+        self._push("settings", self._store.settings)   # keep the page in step with tray changes
         return self._store.settings
 
     def _set_autostart(self, on):
@@ -325,7 +362,7 @@ class Api:
         except Exception as e:
             return {"ok": False, "error": str(e)}
         self.refresh_servers()
-        return {"ok": True, "device": dev.get("name")}
+        return {"ok": True, "device": dev.get("name") or None}
 
     def mullvad_status(self):
         d = providers.mullvad.device()

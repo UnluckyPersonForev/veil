@@ -79,7 +79,7 @@ def get_config(sid, settings):
         return "wireguard", airvpn.get_config(sid, settings.get("airvpn_key", ""))
     d = details(sid)
     if not d or not d.get("config_path"):
-        raise KeyError(sid)
+        raise KeyError(sid)   # bridge.friendly_error turns this into "no longer available"
     with open(d["config_path"], encoding="utf-8") as f:
         return ("openvpn" if sid.startswith("free-") else "wireguard"), f.read()
 

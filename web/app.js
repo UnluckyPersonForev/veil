@@ -73,21 +73,27 @@
     { id: "system", name: "Match system", note: "Tide or Glacier" },
   ];
   const LEGACY = { dark: "tide", light: "glacier" };
-  const themeId = () => { const t = LEGACY[S.settings.theme] || S.settings.theme || "tide"; return THEMES.some((x) => x.id === t) ? t : "tide"; };
-  function applyTheme() {
+  const themeId = () => { const t = LEGACY[S.settings.theme] || S.settings.theme || "tide"; return THEMES.some((x) => x.id === t) || customs().some((x) => x.id === t) ? t : "tide"; };
+  function applyTheme(pre) {
+    if (draft && typeof pre !== "function") return;   // the theme editor owns the look while it is open
     const t = themeId(), next = t === "system" ? (mq.matches ? "glacier" : "tide") : t;
-    const set = () => { document.documentElement.dataset.theme = next; drawSpark(); };
+    const set = () => { if (typeof pre === "function") pre(); document.documentElement.dataset.theme = next; drawSpark(); };
     if (document.documentElement.dataset.theme && document.documentElement.dataset.theme !== next) morph(set, "vt-theme");
     else set();
   }
   function renderThemes() {
+    injectThemes();
     const cur = themeId();
+    const swatch = (bg, s, a) => `<span class="sw" style="background:${bg}"><i class="a" style="background:${s}"></i><i class="b" style="background:${s}"></i><i class="c" style="background:${a}"></i></span>`;
+    const mine = customs().map((t) => `<div class="tcard" data-cid="${esc(t.id)}"><button class="theme" role="radio" data-theme-id="${esc(t.id)}" aria-checked="${t.id === cur}">${swatch(t.bg, t.accent2, t.accent)}<b><span class="tname">${esc(t.name)}</span><svg class="ico"><use href="#i-check"/></svg></b><small>Custom · ${t.mode === "light" ? "Light" : "Dark"}</small></button>
+      <span class="tacts"><button type="button" data-tact="edit" aria-label="Edit ${esc(t.name)}" title="Edit"><svg class="ico"><use href="#i-edit"/></svg></button><button type="button" data-tact="dup" aria-label="Duplicate ${esc(t.name)}" title="Duplicate"><svg class="ico"><use href="#i-copy"/></svg></button><button type="button" class="del" data-tact="del" aria-label="Delete ${esc(t.name)}" title="Delete"><svg class="ico"><use href="#i-trash"/></svg></button></span></div>`).join("");
+    const add = `<button type="button" class="theme-add"><span class="plus"><svg class="ico sm"><use href="#i-plus"/></svg></span>Create theme<small>Your colours, font, corners</small></button>`;
     $("#themes").innerHTML = THEMES.map((t) => {
       const [bg, s, a] = t.c || THEMES[0].c, g = THEMES[2].c;
       const sw = t.c ? `<span class="sw" style="background:${bg}"><i class="a" style="background:${s}"></i><i class="b" style="background:${s}"></i><i class="c" style="background:${a}"></i></span>`
         : `<span class="sw" style="background:${bg}"><i class="half" style="background:${g[0]}"></i><i class="a" style="background:${s}"></i><i class="b" style="background:${g[1]}"></i><i class="c" style="background:${g[2]}"></i></span>`;
       return `<button class="theme" role="radio" data-theme-id="${t.id}" aria-checked="${t.id === cur}">${sw}<b>${t.name}<svg class="ico"><use href="#i-check"/></svg></b><small>${t.note}</small></button>`;
-    }).join("");
+    }).join("") + mine + add;
   }
   $("#themes").addEventListener("click", (e) => { const b = e.target.closest("[data-theme-id]"); if (b) setSetting("theme", b.dataset.themeId); });
   $("#themes").addEventListener("keydown", (e) => {
@@ -96,7 +102,324 @@
     const bs = $$(".theme"), i = bs.indexOf(document.activeElement), d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
     const n = bs[(i + d + bs.length) % bs.length]; n.click(); setTimeout(() => $(`[data-theme-id="${n.dataset.themeId}"]`)?.focus(), 0);
   });
-  mq.addEventListener?.("change", applyTheme);
+  mq.addEventListener?.("change", () => applyTheme());
+  /* ---------------- custom themes ---------------- */
+  // Colour maths (WCAG maths mirrors tools/check_contrast.py)
+  const C = {
+    rgb: (h) => { h = h.replace("#", ""); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); },
+    hex: (c) => "#" + c.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join(""),
+    mix: (a, b, t) => { const x = C.rgb(a), y = C.rgb(b); return C.hex(x.map((v, i) => v + (y[i] - v) * t)); },
+    rgba: (h, a) => `rgba(${C.rgb(h).join(",")},${a})`,
+    lum: (h) => { const [r, g, b] = C.rgb(h).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; },
+    ratio: (a, b) => { const [x, y] = [C.lum(a), C.lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); },
+    toHsl: (h) => {
+      const [r, g, b] = C.rgb(h).map((x) => x / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+      if (mx === mn) return [0, 0, l];
+      const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+      const hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      return [hh * 60, s, l];
+    },
+    fromHsl: (h, s, l) => {
+      const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+      const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+      return C.hex([f(0), f(8), f(4)].map((x) => x * 255));
+    },
+    // nudge fg lightness away from bg until the ratio is met (tries the other way if one side runs out)
+    ensure: (fg, bg, need) => {
+      if (C.ratio(fg, bg) >= need) return fg;
+      const [h, s, l0] = C.toHsl(fg), up = C.lum(bg) < 0.18;
+      for (const dir of up ? [1, -1] : [-1, 1]) {
+        for (let l = l0; l >= 0 && l <= 1; l += dir * 0.01) { const c = C.fromHsl(h, s, l); if (C.ratio(c, bg) >= need) return c; }
+      }
+      return C.ratio("#ffffff", bg) > C.ratio("#000000", bg) ? "#ffffff" : "#000000";
+    },
+    ensureAll: (fg, bgs, need) => { for (let i = 0; i < 4; i++) { for (const b of bgs) fg = C.ensure(fg, b, need); if (bgs.every((b) => C.ratio(fg, b) >= need)) break; } return fg; },
+    shift: (h, dl) => { const [a, s, l] = C.toHsl(h); return C.fromHsl(a, s, Math.max(0, Math.min(1, l + dl))); },
+    valid: (h) => /^#[0-9a-f]{6}$/i.test(h || ""),
+  };
+  const FONTS = {
+    system: '"Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif',
+    rounded: '"Segoe UI Variable Display", "Nunito", system-ui, sans-serif',
+    serif: 'Georgia, "Times New Roman", serif',
+    mono: '"Cascadia Mono", Consolas, monospace',
+    retro: '"Cascadia Mono", Consolas, "Lucida Console", monospace',
+  };
+  // Built-in themes as editor inputs ("Start from")
+  const BASE = {
+    tide: ["dark", "#0a1214", "#101b1e", "#e4f0ee", "#19d3b0", "#f2c46d"],
+    ember: ["dark", "#140e1f", "#1c1429", "#f3ecfb", "#ff9442", "#b78cff"],
+    glacier: ["light", "#eceff4", "#ffffff", "#2e3440", "#2f5f99", "#8a5a86"],
+    moss: ["dark", "#1d2021", "#282828", "#ebdbb2", "#b8bb26", "#fe8019"],
+    midnight: ["dark", "#000000", "#0a0b0d", "#f2f4f8", "#3ad6ff", "#ff6ac1"],
+    rose: ["light", "#faf4ed", "#fffaf3", "#3f3a5e", "#a04f67", "#286983"],
+    halflife: ["dark", "#0d0f0e", "#151816", "#e8e2d4", "#ff8c1a", "#8fb7c7"],
+    retrowave: ["dark", "#12071f", "#1a0b2e", "#f7eaff", "#ff3e9a", "#2de2e6", { glow: true }],
+    bit: ["dark", "#030803", "#071207", "#b8ffc6", "#33ff66", "#ffb000", { font: "retro", radius: 4, scanlines: true }],
+  };
+  const baseInput = (id) => {
+    const b = BASE[id] || BASE.tide;
+    return { mode: b[0], bg: b[1], surface: b[2], text: b[3], accent: b[4], accent2: b[5], font: "system", radius: 16, glow: false, scanlines: false, ...(b[6] || {}) };
+  };
+  const customs = () => Array.isArray(S.settings.custom_themes) ? S.settings.custom_themes : [];
+
+  /** Full token set for a custom theme. Derived colours are pushed to pass the same rules as check_contrast.py. */
+  function deriveTheme(t) {
+    const dark = t.mode !== "light", bg = t.bg, s1 = t.surface, text = t.text, accent = t.accent;
+    const s2 = C.mix(s1, text, dark ? .045 : .05), s3 = C.mix(s1, text, dark ? .1 : .11);
+    const muted = C.ensureAll(C.mix(text, bg, .36), [bg, s2], 4.6);
+    const faint = C.mix(text, bg, .58);
+    const onAccent = C.ratio(C.mix(accent, "#000000", .86), accent) >= C.ratio("#ffffff", accent) ? C.mix(accent, "#000000", .86) : "#ffffff";
+    const st = (dk, lt) => C.ensureAll(dark ? dk : lt, [s1, bg], 4.6);
+    const ok = st("#4fd98a", "#2f7a3c"), bad = st("#ff6b62", "#b23a48"), warn = st("#ffc14d", "#8a5a0c");
+    let land = C.mix(C.mix(bg, text, dark ? .07 : .08), accent, .06);
+    for (let i = 0; i < 20 && C.ratio(land, bg) < 1.2; i++) land = C.mix(land, text, .04);
+    let landHas = C.mix(land, accent, dark ? .2 : .16);
+    for (let i = 0; i < 20 && C.ratio(landHas, land) < 1.2; i++) landHas = C.mix(landHas, dark ? text : accent, .06);
+    const r = Math.max(0, Math.min(20, +t.radius || 0));
+    return {
+      "--bg": bg, "--s1": s1, "--s2": s2, "--s3": s3,
+      "--line": C.rgba(text, dark ? .08 : .09), "--line2": C.rgba(text, dark ? .15 : .17),
+      "--text": text, "--muted": muted, "--faint": faint,
+      "--accent": accent, "--accent-h": C.shift(accent, dark ? .07 : -.07), "--on-accent": onAccent, "--accent-soft": C.rgba(accent, .15),
+      "--accent2": t.accent2,
+      "--ok": ok, "--ok-soft": C.rgba(ok, .14), "--bad": bad, "--bad-soft": C.rgba(bad, .13), "--warn": warn, "--warn-soft": C.rgba(warn, .14),
+      "--land": land, "--land-has": landHas, "--land-line": bg,
+      "--shadow": dark ? "0 14px 40px rgba(0,0,0,.45)" : "0 14px 40px rgba(30,40,60,.14)",
+      "--font": FONTS[t.font] || FONTS.system,
+      "--r-lg": r + "px", "--r": Math.round(r * .75) + "px", "--r-sm": Math.round(r * .5) + "px",
+      "color-scheme": dark ? "dark" : "light",
+    };
+  }
+  function themeCSS(id, t) {
+    const v = deriveTheme(t), sel = `:root[data-theme="${id}"]`;
+    let css = `${sel} {${Object.entries(v).map(([k, x]) => `${k}: ${x};`).join(" ")}}\n`;
+    if (t.glow) css += `${sel} body { background: radial-gradient(120% 60% at 50% 110%, ${C.rgba(t.accent, t.mode === "light" ? .16 : .22)}, transparent 60%), radial-gradient(80% 50% at 50% 100%, ${C.rgba(t.accent2, .1)}, transparent 70%), var(--bg); }\n`;
+    if (t.scanlines) css += `${sel} body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 100; background: repeating-linear-gradient(to bottom, rgba(0,0,0,${t.mode === "light" ? .07 : .18}) 0 1px, transparent 1px 3px); mix-blend-mode: multiply; }\n`;
+    if (t.font === "retro") css += `${sel} .tb-title, ${sel} h1, ${sel} h2 { letter-spacing: .04em; text-transform: uppercase; }\n`;
+    return css;
+  }
+  let draft = null;   // theme being edited (live preview)
+  function injectThemes() {
+    let el = $("#custom-themes");
+    if (!el) { el = document.createElement("style"); el.id = "custom-themes"; document.head.appendChild(el); }
+    el.textContent = customs().map((t) => themeCSS(t.id, t)).join("") + (draft ? themeCSS("custom-preview", draft) : "");
+  }
+  function readability(t) {
+    const v = deriveTheme(t);
+    return [
+      ["Text on background", v["--text"], v["--bg"], 7],
+      ["Text on panels", v["--text"], v["--s2"], 7],
+      ["Muted text on panels", v["--muted"], v["--s2"], 4.5],
+      ["Main colour on panels", v["--accent"], v["--s1"], 4.5],
+      ["Main colour on background", v["--accent"], v["--bg"], 4.5],
+      ["Second colour on panels", v["--accent2"], v["--s1"], 4.5],
+      ["Text on main colour", v["--on-accent"], v["--accent"], 4.5],
+    ].map(([label, f, b, need]) => ({ label, r: C.ratio(f, b), need }));
+  }
+  function fixContrast(t) {
+    t = { ...t };
+    const dark = t.mode !== "light";
+    for (let pass = 0; pass < 6; pass++) {
+      // panels must sit on the right side of the background for the chosen mode
+      if (dark !== (C.lum(t.bg) < .2)) t.bg = dark ? "#0c1014" : "#f4f5f7";
+      const v = deriveTheme(t);
+      t.text = C.ensureAll(t.text, [t.bg, v["--s2"], t.surface], 7.2);
+      t.accent = C.ensureAll(t.accent, [t.bg, t.surface], 4.6);
+      t.accent2 = C.ensureAll(t.accent2, [t.bg, t.surface], 4.6);
+      const w = deriveTheme(t);
+      if (C.ratio(w["--on-accent"], t.accent) < 4.5) t.accent = C.shift(t.accent, w["--on-accent"] === "#ffffff" ? -.04 : .04);
+      if (readability(t).every((x) => x.r >= x.need)) break;
+    }
+    return t;
+  }
+
+  // ---- in-app confirm (never blocks the window) ----
+  function ask({ title, text, ok = "OK", danger = false }) {
+    const d = $("#askDlg");
+    $("#askTitle").textContent = title; $("#askText").textContent = text;
+    $("#askYes").textContent = ok; $("#askYes").className = "btn " + (danger ? "danger-fill" : "primary");
+    return new Promise((res) => {
+      const done = () => { d.removeEventListener("close", done); res(d.returnValue === "yes"); };
+      d.returnValue = ""; d.addEventListener("close", done);
+      d.showModal(); $("#askNo").focus();
+    });
+  }
+  function closeDlg(d, val) {
+    if (!d.open) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return d.close(val);
+    d.classList.add("closing");
+    setTimeout(() => { d.classList.remove("closing"); d.close(val); }, 140);
+  }
+  $("#askDlg").addEventListener("cancel", (e) => { e.preventDefault(); closeDlg(e.target, "no"); });
+  $("#askDlg form").addEventListener("submit", (e) => { e.preventDefault(); closeDlg($("#askDlg"), e.submitter?.value || "no"); });
+
+  // ---- editor ----
+  const FIELDS = [
+    ["bg", "Background", ["#0a1214", "#140e1f", "#000000", "#12071f", "#1d2021", "#0d1117", "#f4f1ea", "#eceff4", "#faf4ed", "#ffffff"]],
+    ["surface", "Panels", ["#101b1e", "#1c1429", "#0a0b0d", "#1a0b2e", "#282828", "#161b22", "#fffdf8", "#ffffff", "#fffaf3", "#f3f4f6"]],
+    ["text", "Text", ["#ffffff", "#e4f0ee", "#f3ecfb", "#ebdbb2", "#b8ffc6", "#f2f4f8", "#2e3440", "#3f3a5e", "#1f2328", "#000000"]],
+    ["accent", "Main colour", ["#19d3b0", "#ff9442", "#3ad6ff", "#ff3e9a", "#b8bb26", "#33ff66", "#7c9cff", "#ff6b57", "#2f5f99", "#a04f67"]],
+    ["accent2", "Second colour", ["#f2c46d", "#b78cff", "#ff6ac1", "#2de2e6", "#fe8019", "#ffb000", "#8fb7c7", "#6ee7b7", "#8a5a86", "#286983"]],
+  ];
+  const ED = { id: null, orig: null };
+  $("#tedColors").innerHTML = FIELDS.map(([k, label, sw]) => `
+    <div class="tcol" data-k="${k}"><b id="tl-${k}">${label}</b>
+      <span class="pick"><input type="color" aria-labelledby="tl-${k}"><input class="field hex" maxlength="7" spellcheck="false" aria-label="${label} hex code"></span>
+      <span class="chips" role="group" aria-label="${label} quick colours">${sw.map((c) => `<button type="button" data-c="${c}" style="background:${c}" aria-label="${c}" aria-pressed="false"></button>`).join("")}</span>
+    </div>`).join("");
+  function fillEditor() {
+    const t = draft;
+    $("#tedName").value = t.name || "";
+    $$("#tedMode [data-mode]").forEach((b) => b.setAttribute("aria-checked", b.dataset.mode === t.mode));
+    FIELDS.forEach(([k]) => syncColor(k));
+    $("#tedFont").value = t.font; $("#tedRadius").value = t.radius; $("#tedRadiusV").textContent = t.radius + " px";
+    $("#tedGlow").checked = !!t.glow; $("#tedScan").checked = !!t.scanlines;
+  }
+  function syncColor(k, skip) {
+    const row = $(`.tcol[data-k="${k}"]`), v = draft[k];
+    const [pick, hex] = $$("input", row);
+    if (skip !== pick) pick.value = v;
+    if (skip !== hex) { hex.value = v; hex.removeAttribute("aria-invalid"); }
+    $$(".chips button", row).forEach((b) => b.setAttribute("aria-pressed", b.dataset.c === v));
+  }
+  let rafP = 0;
+  function preview() {
+    cancelAnimationFrame(rafP);
+    rafP = requestAnimationFrame(() => {
+      injectThemes(); document.documentElement.dataset.theme = "custom-preview"; drawSpark();
+      const rows = readability(draft);
+      $("#tedChecks").innerHTML = rows.map((x) => `<li class="${x.r >= x.need ? "ok" : "no"}"><svg class="ico"><use href="#i-${x.r >= x.need ? "check" : "x"}"/></svg><span>${x.label}</span><em>${x.r.toFixed(1)} : 1${x.r >= x.need ? "" : " · needs " + x.need}</em></li>`).join("");
+      $("#tedFix").disabled = rows.every((x) => x.r >= x.need);
+    });
+  }
+  function setDraft(patch) { Object.assign(draft, patch); preview(); }
+  $("#tedColors").addEventListener("input", (e) => {
+    const row = e.target.closest(".tcol"); if (!row) return; const k = row.dataset.k;
+    if (e.target.type === "color") { draft[k] = e.target.value.toLowerCase(); syncColor(k, e.target); preview(); }
+    else if (e.target.classList.contains("hex")) {
+      let v = e.target.value.trim().toLowerCase(); if (v && v[0] !== "#") v = "#" + v;
+      if (/^#[0-9a-f]{3}$/.test(v)) v = "#" + [...v.slice(1)].map((c) => c + c).join("");
+      if (C.valid(v)) { draft[k] = v; syncColor(k, e.target); e.target.removeAttribute("aria-invalid"); preview(); }
+      else e.target.setAttribute("aria-invalid", "true");
+    }
+  });
+  $("#tedColors").addEventListener("focusout", (e) => { const row = e.target.closest(".tcol"); if (row && e.target.classList.contains("hex")) syncColor(row.dataset.k); });
+  $("#tedColors").addEventListener("click", (e) => {
+    const b = e.target.closest(".chips button"); if (!b) return;
+    const k = b.closest(".tcol").dataset.k; draft[k] = b.dataset.c; syncColor(k); preview();
+  });
+  $("#tedMode").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-mode]"); if (!b || b.dataset.mode === draft.mode) return;
+    // flipping mode swaps the light/dark roles so the result stays readable
+    const flip = (C.lum(draft.bg) < .2) === (b.dataset.mode === "dark") ? {} : b.dataset.mode === "light"
+      ? { bg: C.mix(draft.text, "#ffffff", .6), surface: "#ffffff", text: C.mix(draft.bg, "#000000", .3) }
+      : { bg: C.mix(draft.text, "#000000", .88), surface: C.mix(draft.text, "#000000", .82), text: C.mix(draft.bg, "#ffffff", .5) };
+    draft = fixContrast({ ...draft, ...flip, mode: b.dataset.mode }); fillEditor(); preview();
+  });
+  $("#tedFrom").addEventListener("change", (e) => {
+    const v = e.target.value; if (!v) return;
+    const c = customs().find((t) => t.id === v);
+    const src = c ? { mode: c.mode, bg: c.bg, surface: c.surface, text: c.text, accent: c.accent, accent2: c.accent2, font: c.font, radius: c.radius, glow: c.glow, scanlines: c.scanlines } : baseInput(v);
+    draft = { ...draft, ...src }; fillEditor(); preview();
+  });
+  $("#tedFont").addEventListener("change", (e) => setDraft({ font: e.target.value }));
+  $("#tedRadius").addEventListener("input", (e) => { $("#tedRadiusV").textContent = e.target.value + " px"; setDraft({ radius: +e.target.value }); });
+  $("#tedGlow").addEventListener("change", (e) => setDraft({ glow: e.target.checked }));
+  $("#tedScan").addEventListener("change", (e) => setDraft({ scanlines: e.target.checked }));
+  $("#tedName").addEventListener("input", (e) => { draft.name = e.target.value; if (e.target.value.trim()) { e.target.removeAttribute("aria-invalid"); $("#tedNameErr").hidden = true; } });
+  $("#tedFix").addEventListener("click", () => {
+    const before = readability(draft).filter((x) => x.r < x.need).length;
+    draft = fixContrast(draft); fillEditor(); preview();
+    toast(readability(draft).every((x) => x.r >= x.need) ? "Colours adjusted for easy reading." : `Improved ${before} check${before > 1 ? "s" : ""}. Try a darker or lighter background for the rest.`);
+  });
+
+  const slug = (s) => (s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 28) || "theme");
+  function uniqueId(name) {
+    const ids = new Set(customs().map((t) => t.id)); let id = "custom-" + slug(name), n = 2;
+    while (ids.has(id)) id = `custom-${slug(name)}-${n++}`;
+    return id;
+  }
+  function uniqueName(name) {
+    const names = new Set(customs().map((t) => t.name.toLowerCase())); let n = name.slice(0, 24), i = 2;
+    while (names.has(n.toLowerCase())) { const suf = ` ${i++}`; n = name.slice(0, 24 - suf.length) + suf; }
+    return n;
+  }
+  function openEditor(id, { copyOf } = {}) {
+    const existing = customs().find((t) => t.id === id);
+    const src = existing || customs().find((t) => t.id === copyOf);
+    const cur = themeId(), curBase = cur === "system" ? (mq.matches ? "glacier" : "tide") : cur;
+    const start = src ? { ...src } : { ...(customs().find((t) => t.id === curBase) || baseInput(curBase)), name: "" };
+    if (!existing && src) start.name = uniqueName(src.name + " copy");
+    ED.id = existing ? id : null;
+    draft = { mode: "dark", font: "system", radius: 16, glow: false, scanlines: false, ...start };
+    delete draft.id;
+    $("#tedTitle").textContent = existing ? "Edit theme" : "Create theme";
+    $("#tedSave").textContent = existing ? "Save changes" : "Save theme";
+    $("#tedFrom").innerHTML = `<option value="">Choose…</option><optgroup label="Built-in">${THEMES.filter((t) => BASE[t.id]).map((t) => `<option value="${t.id}">${t.name}</option>`).join("")}</optgroup>`
+      + (customs().length ? `<optgroup label="Yours">${customs().map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</optgroup>` : "");
+    $("#tedFrom").value = "";
+    $("#tedNameErr").hidden = true; $("#tedName").removeAttribute("aria-invalid");
+    fillEditor();
+    const d = $("#themeEd"); d.showModal(); $(".ted-body", d).scrollTop = 0;
+    preview(); $("#tedName").focus();
+  }
+  function closeEditor() {
+    cancelAnimationFrame(rafP);
+    const d = $("#themeEd");
+    closeDlg(d);
+    // cross-fades from the preview to the saved (or, on Cancel, the previous) theme
+    applyTheme(() => { draft = null; injectThemes(); });
+    renderThemes();
+  }
+  $("#themeEd").addEventListener("cancel", (e) => { e.preventDefault(); closeEditor(); });
+  $$("[data-ted=cancel]").forEach((b) => b.addEventListener("click", () => closeEditor()));
+  $("#tedForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("#tedName").value.trim();
+    if (!name) { $("#tedName").setAttribute("aria-invalid", "true"); $("#tedNameErr").hidden = false; $("#tedName").focus(); return; }
+    const id = ED.id || uniqueId(name);
+    const t = { id, name, mode: draft.mode, bg: draft.bg, surface: draft.surface, text: draft.text, accent: draft.accent, accent2: draft.accent2, font: draft.font, radius: draft.radius, glow: !!draft.glow, scanlines: !!draft.scanlines };
+    const list = ED.id ? customs().map((x) => x.id === id ? t : x) : [...customs(), t];
+    const btn = $("#tedSave"); btn.disabled = true;
+    try {
+      await saveCustoms(list);
+      await setSetting("theme", id);
+      closeEditor();
+      toast(ED.id ? `“${name}” updated.` : `“${name}” saved and applied.`);
+    } catch { /* call() already showed the error; keep the editor open */ }
+    finally { btn.disabled = false; }
+  });
+  async function saveCustoms(list) {
+    const old = S.settings.custom_themes;
+    S.settings.custom_themes = list;
+    try {
+      const st = await call("set_setting", "custom_themes", list);
+      if (st && typeof st === "object" && st.custom_themes) { S.settings = st; }
+    } catch (e) { S.settings.custom_themes = old; throw e; }
+    finally { injectThemes(); }
+  }
+  async function deleteCustom(id) {
+    const t = customs().find((x) => x.id === id); if (!t) return;
+    const active = themeId() === id;
+    const ok = await ask({ title: `Delete “${t.name}”?`, text: active ? "It’s your current theme, so Veil will switch back to Tide." : "This can’t be undone.", ok: "Delete", danger: true });
+    if (!ok) return;
+    try {
+      await saveCustoms(customs().filter((x) => x.id !== id));
+      if (active) S.settings.theme = "tide";
+      applyTheme(); renderThemes(); toast(`“${t.name}” deleted.`);
+    } catch { /* error toast already shown */ }
+  }
+  function duplicateCustom(id) { openEditor(null, { copyOf: id }); }
+  $("#themes").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-tact]"); if (!a) return;
+    e.stopPropagation();
+    const id = a.closest(".tcard").dataset.cid;
+    if (a.dataset.tact === "edit") openEditor(id);
+    else if (a.dataset.tact === "dup") duplicateCustom(id);
+    else if (a.dataset.tact === "del") deleteCustom(id);
+  }, true);
+  $("#themes").addEventListener("click", (e) => { if (e.target.closest(".theme-add")) openEditor(null); });
+  window.veilTheme = { deriveTheme, readability, fixContrast, contrast: C.ratio };   // handy for checks in DevTools
 
   /* ---------------- navigation ---------------- */
   // premium-feel helpers: cross-fade big UI changes when the engine supports it (WebView2 does)
@@ -138,6 +461,8 @@
     S.servers = list || [];
     S.byId = new Map(S.servers.map((s) => [s.id, s]));
     S.loaded = true;
+    const cur = S.conn.server && S.byId.get(S.conn.server.id);   // card may hold a stub {id} from an early connect
+    if (cur && cur !== S.conn.server) { S.conn.server = cur; renderConn(); }
     renderLocations(); renderHome(); renderProviders(); Map_.servers();
   }
 
@@ -303,6 +628,12 @@
       $("#connSub").textContent = [s.city, s.name, provLabel(s.provider)].filter(Boolean).join(" · ");
       $("#mProto").textContent = protoLabel(s);
       $("#mIp").textContent = st === "connected" ? (c.ip || "…") : "…";
+    } else if (st === "connecting") {          // Quick connect: backend is still measuring pings
+      $("#connFlag").innerHTML = globe();
+      $("#connCountry").textContent = "Finding the fastest server…";
+      $("#connSub").textContent = "Measuring ping to every location";
+      $("#mProto").textContent = "—";
+      $("#mIp").textContent = "…";
     } else {
       $("#connFlag").innerHTML = globe();
       $("#connCountry").textContent = "Not connected";
@@ -329,14 +660,14 @@
   $("#connectBtn").addEventListener("click", () => {
     const st = S.conn.state;
     if (st === "connected" || st === "connecting") { setConn({ state: "disconnecting" }); call("disconnect").catch(() => {}); }
-    else if (st === "disconnected" || st === "error") { setConn({ state: "connecting", server: fastest() }); call("connect_fastest").catch(() => setConn({ state: "disconnected" })); }
+    else if (st === "disconnected" || st === "error") { setConn({ state: "connecting", server: null }); call("connect_fastest").catch(() => setConn({ state: "disconnected" })); }
   });
-  $("#fastestBtn").addEventListener("click", () => { const f = fastest(); if (!f) return toast("No servers yet. Add a provider in Settings → Providers.", "warning"); setConn({ state: "connecting", server: f }); call("connect_fastest").catch(() => setConn({ state: "disconnected" })); });
+  $("#fastestBtn").addEventListener("click", () => { const f = fastest(); if (!f) return toast("No servers yet. Add a provider in Settings → Providers.", "warning"); setConn({ state: "connecting", server: null }); call("connect_fastest").catch(() => setConn({ state: "disconnected" })); });
   $("#lastBtn").addEventListener("click", () => { const l = lastUsed(); if (!l) return toast("Nothing here yet. Connect once and it will show up.", "info"); connectTo(l.id); });
 
-  function fastest() {
-    const wg = S.servers.filter((s) => s.kind === "wireguard");
-    return (wg.length ? wg : S.servers).slice().sort(byPing)[0] || null;
+  function fastest() {     // same rule as providers.fastest: only servers that answered a ping
+    const pinged = S.servers.filter((s) => s.ping_ms != null), wg = pinged.filter((s) => s.kind === "wireguard");
+    return (wg.length ? wg : pinged).slice().sort(byPing)[0] || null;
   }
   const lastUsed = () => S.recents.map((r) => S.byId.get(r.id || r) || (r.id ? r : null)).find(Boolean) || null;
 
@@ -371,7 +702,7 @@
   /* ---------------- home lists ---------------- */
   function renderHome() {
     const f = fastest(), l = lastUsed();
-    $("#fastestSub").textContent = f ? `${f.country}${f.ping_ms != null ? " · " + Math.round(f.ping_ms) + " ms" : ""}` : "No servers yet";
+    $("#fastestSub").textContent = f ? `${f.country || place(f) || f.name} · ${Math.round(f.ping_ms)} ms` : S.servers.length ? "Measuring ping…" : "No servers yet";
     $("#lastSub").textContent = l ? place(l) || l.name : "None yet";
     const active = S.conn.server?.id;
     const rec = S.recents.map((r) => S.byId.get(r.id || r)).filter(Boolean).slice(0, 3);
@@ -428,12 +759,12 @@
       : `<li class="empty">No configs imported yet.</li>`;
     $("#importRemove").hidden = !imp.length;
     const mvN = S.servers.filter((s) => s.provider === "mullvad").length, mvOn = !!(S.mullvad && S.mullvad.linked);
-    $("#mvCount").textContent = mvOn ? `${mvN} servers` : "not linked";
-    $("#mvStatus").textContent = mvOn ? `Linked as device “${S.mullvad.device || "Veil"}”. All Mullvad locations are in the list.` : "€5 a month, 45+ countries. Paste your 16-digit account number and every location appears automatically.";
+    $("#mvCount").textContent = mvOn ? `${mvN} server${mvN === 1 ? "" : "s"}` : "not linked";
+    $("#mvStatus").textContent = mvOn ? `${S.mullvad.device ? `Linked as device “${S.mullvad.device}”.` : "Linked."} All Mullvad locations are in the list.` : "€5 a month, 45+ countries. Paste your 16-digit account number and every location appears automatically.";
     $("#mvForm .field").hidden = mvOn; $("#mvForm button[type=submit]").hidden = mvOn; $("#mvBuy").hidden = mvOn; $("#mvRemove").hidden = !mvOn;
     const hasAir = !!S.settings.airvpn_key || S.servers.some((s) => s.provider === "airvpn");
     $("#airRemove").hidden = !hasAir;
-    $("#airStatus").textContent = hasAir ? `Connected · ${S.servers.filter((s) => s.provider === "airvpn").length} servers` : "Paste your API key from airvpn.org → Client Area → API";
+    $("#airStatus").textContent = hasAir ? (() => { const n = S.servers.filter((s) => s.provider === "airvpn").length; return `Connected · ${n} server${n === 1 ? "" : "s"}`; })() : "Paste your API key from airvpn.org → Client Area → API";
   }
 
   $("#wsGet").addEventListener("click", () => call("open_url", "https://windscribe.com/getconfig/wireguard").catch(() => {}));
@@ -801,7 +1132,7 @@
     const el = $("#spVia"); if (!el) return;
     const on = S.conn.state === "connected", s = S.conn.server;
     el.classList.toggle("on", on);
-    el.textContent = on ? `Through VPN · ${s ? place(s) || s.name : ""}` : "Without VPN";
+    el.textContent = on ? ["Through VPN", s && (place(s) || s.name)].filter(Boolean).join(" · ") : "Without VPN";
   }
 
   function setGauge(v, phase) {
@@ -935,7 +1266,10 @@
     }
     // pad to ~40 with extra free nodes
     while (servers.length < 40) { const i = servers.length; const d = data[i % data.length]; servers.push({ id: "s" + i, provider: "free", kind: "openvpn", country_code: d[0], country: d[1], city: d[2][0], name: `public-vpn-${i}.opengw.net`, ping_ms: base[d[0]] + 40 + i % 17, load: null, speed_note: "slower", favorite: false }); }
-    const settings = { kill_switch: true, allow_lan: true, auto_connect: "off", start_with_windows: false, close_to_tray: true, theme: "tide", dns: "vpn", custom_dns: "", mtu: 1420, block_ads: true, block_malware: false, free_enabled: true, airvpn_key: "" };
+    const settings = { kill_switch: true, allow_lan: true, auto_connect: "off", start_with_windows: false, close_to_tray: true, theme: "tide", dns: "vpn", custom_dns: "", mtu: 1420, block_ads: true, block_malware: false, free_enabled: true, airvpn_key: "", custom_themes: [] };
+    if (location.hash.includes("customs")) settings.custom_themes = [
+      { id: "custom-sunset", name: "Sunset", mode: "dark", bg: "#1a1020", surface: "#241830", text: "#fff4e8", accent: "#ff7a45", accent2: "#6ad1ff", font: "rounded", radius: 12, glow: true, scanlines: false },
+      { id: "custom-paper", name: "Paper", mode: "light", bg: "#f4f1ea", surface: "#fffdf8", text: "#22201c", accent: "#2b6e5a", accent2: "#9a4a2a", font: "serif", radius: 6, glow: false, scanlines: false }];
     let recents = ["s5", "s1", "s12"], state = { state: "disconnected" }, timer = null, rx = 0, tx = 0;
     const realLoc = { ip: "93.184.12.77", country_code: "ua", city: "Kyiv" };
     const loc = { current: realLoc, home: realLoc, vpn: false };
@@ -972,7 +1306,12 @@
       open_url: async (u) => { window.open(u, "_blank"); },
       set_airvpn_key: async (k) => { settings.airvpn_key = k; },
       remove_provider: async (p) => { for (let i = servers.length - 1; i >= 0; i--) if (servers[i].provider === p) servers.splice(i, 1); emit("servers", servers.map((s) => ({ ...s }))); },
-      set_setting: async (k, v) => { settings[k] = v; },
+      set_setting: async (k, v) => {
+        if (k === "theme" && String(v).startsWith("custom-") && !settings.custom_themes.some((t) => t.id === v)) v = "tide";
+        settings[k] = v;
+        if (k === "custom_themes" && String(settings.theme).startsWith("custom-") && !v.some((t) => t.id === settings.theme)) settings.theme = "tide";
+        return { ...settings };
+      },
       get_public_ip: async () => "93.184.12." + 77,
       get_location: async () => loc.current,
       speed_history: async () => hist,
@@ -999,7 +1338,8 @@
     const h = location.hash;
     if (h.includes("connected")) setTimeout(() => doConnect(h.includes("-us") ? "s4" : "s0", true), 50);
     if (h.includes("connecting")) setTimeout(() => { const s = servers[4]; state = { state: "connecting", server: s }; emit("state", state); }, 50);
-    const th = h.match(/theme-(\w+)/); if (th) settings.theme = th[1];
+    const th = h.match(/theme-([\w-]+)/); if (th) settings.theme = th[1];
+    if (h.includes("editor")) setTimeout(() => { go("settings"); $("#themes").scrollIntoView({ block: "center" }); setTimeout(() => openEditor(h.includes("editor-edit") ? "custom-sunset" : null), 60); }, 120);
     if (h.includes("speed")) setTimeout(() => { go("speed"); if (h.includes("speedrun")) { fastSpeed = true; mock.speedtest_start(); } }, 120);
     if (h.includes("settings")) setTimeout(() => go("settings"), 50);
     if (h.includes("themes")) setTimeout(() => { go("settings"); $("#themes").scrollIntoView({ block: "center" }); }, 80);
