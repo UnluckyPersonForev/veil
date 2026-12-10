@@ -609,3 +609,19 @@ body.maxed { border: 0; } body.maxed .rz { display: none; }
 .sw[aria-pressed=true] .sw-track { background: var(--accent); border-color: var(--accent); }
 .sw[aria-pressed=true] .sw-knob { transform: translateX(14px); background: var(--on-accent); }
 .sw:focus-visible { outline: none; } .sw:focus-visible .sw-track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- Servers inside an opened country ---- */
+.cservers { margin: 2px 0 6px 18px; padding-left: 10px; border-left: 1px solid color-mix(in srgb, var(--line) 80%, transparent); }
+.srv.in-country { grid-template-columns: 22px minmax(0,1fr) auto auto; padding: 7px 8px; }
+.srv.in-country .flag { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+.srv.in-country .srv-name { font-size: 13.5px; }
+.srv-sub .tag { flex: none; }
+.srv-sub { text-overflow: ellipsis; }
+
+/* ---- Panel hide/show tabs: top of the map, not the middle ---- */
+@media (min-width: 720px) {
+  body[data-view=home] .folds { align-items: flex-start; padding-top: 14px; }
+  .app > .map-legend { left: 520px; }
+  body.fold-l .app > .map-legend { left: 100px; }
+}
+.srv-sub .sn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

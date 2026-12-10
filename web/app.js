@@ -165,9 +165,29 @@
           <button class="cconnect" data-act="connect" data-id="${esc(g.best.id)}" aria-label="Connect to fastest server in ${esc(g.country)}">Connect</button>
           <span class="chev" aria-hidden="true"><svg class="ico sm"><use href="#i-chev"/></svg></span>
         </div>
-        ${open ? `<div class="cservers">${g.items.map((s) => srvRow(s, s.id === active)).join("")}</div>` : ""}
+        ${open ? `<div class="cservers">${g.items.map((s) => srvInCountry(s, s.id === active)).join("")}</div>` : ""}
       </div>`;
     }).join("");
+  }
+
+  // tidy server label: "us-nyc-wg-301" -> "Server 301", "vpn819.opengw.net" -> "Server 819"
+  function shortName(s) {
+    const n = s.name || "";
+    let m = n.match(/^[a-z]{2}-[a-z]{3}-wg-0*(\d+)$/i) || n.match(/^vpn0*(\d+)\./i);
+    if (m) return `Server ${m[1]}`;
+    return n;
+  }
+  // a server inside an opened country: flag, city as the title, server + provider underneath
+  function srvInCountry(s, active) {
+    const title = s.city || shortName(s);
+    const sub = [s.city ? `<span class="sn">${esc(shortName(s))}</span>` : "", `<span class="tag">${provLabel(s.provider)}</span>`,
+      s.kind === "openvpn" ? `<span class="tag slow">slower</span>` : ""].filter(Boolean).join("");
+    return `<div class="srv in-country ${active ? "active" : ""}" data-id="${esc(s.id)}">
+      ${flagHTML(s.country_code)}
+      <button class="srv-main" data-act="connect" data-id="${esc(s.id)}" aria-label="Connect to ${esc(title)} ${esc(shortName(s))}"><span class="srv-name">${esc(title)}</span><span class="srv-sub">${sub}</span></button>
+      ${pingHTML(s.ping_ms)}
+      <button class="star" data-act="fav" data-id="${esc(s.id)}" aria-pressed="${!!s.favorite}" aria-label="${s.favorite ? "Remove from" : "Add to"} favorites" title="${s.favorite ? "Remove from favorites" : "Add to favorites"}"><svg class="ico sm"><use href="#i-star"/></svg></button>
+    </div>`;
   }
 
   function srvRow(s, active, showFlag = false) {
@@ -205,7 +225,7 @@
       const key = el.closest(".cgroup").dataset.key;
       S.open.has(key) ? S.open.delete(key) : S.open.add(key);
       renderLocations();
-      $(`.cgroup[data-key="${CSS.escape(key)}"] .cexpand`)?.focus();
+      if (e.detail === 0) $(`.cgroup[data-key="${CSS.escape(key)}"] .cexpand`)?.focus();   // keyboard only
     } else if (act === "connect") {
       connectTo(id);
     } else if (act === "fav") {
