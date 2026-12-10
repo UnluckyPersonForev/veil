@@ -17,7 +17,7 @@ import updater
 import store
 
 log = logging.getLogger("veil.bridge")
-VERSION = "1.4.0"
+VERSION = "1.4.1"
 DNS_PRESETS = {"cloudflare": ["1.1.1.1", "1.0.0.1"], "quad9": ["9.9.9.9", "149.112.112.112"]}
 # DNS-level blocking. Mullvad runs filtering resolvers inside its tunnel: 100.64.0.N where
 # N is a bitmask (1 ads, 2 trackers, 4 malware). Elsewhere: AdGuard public DNS

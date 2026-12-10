@@ -163,7 +163,7 @@
           <button class="cexpand" aria-expanded="${open}" data-act="toggle"><span class="cname">${esc(g.country)}</span><span class="ccount">${n} server${n > 1 ? "s" : ""}</span></button>
           ${pingHTML(g.best.ping_ms)}
           <button class="cconnect" data-act="connect" data-id="${esc(g.best.id)}" aria-label="Connect to fastest server in ${esc(g.country)}">Connect</button>
-          <span class="chev"><svg class="ico sm"><use href="#i-chev"/></svg></span>
+          <span class="chev" aria-hidden="true"><svg class="ico sm"><use href="#i-chev"/></svg></span>
         </div>
         ${open ? `<div class="cservers">${g.items.map((s) => srvRow(s, s.id === active)).join("")}</div>` : ""}
       </div>`;
@@ -194,8 +194,12 @@
   document.addEventListener("click", async (e) => {
     const link = e.target.closest("[data-go-link]");
     if (link) { e.preventDefault(); go(link.dataset.goLink); return; }
-    const el = e.target.closest("[data-act]");
-    if (!el) return;
+    let el = e.target.closest("[data-act]");
+    if (!el) {   // anywhere on a country row (flag, ping, arrow) opens/closes its server list
+      const row = e.target.closest(".crow");
+      if (!row) return;
+      el = row.querySelector(".cexpand");
+    }
     const act = el.dataset.act, id = el.dataset.id;
     if (act === "toggle") {
       const key = el.closest(".cgroup").dataset.key;
