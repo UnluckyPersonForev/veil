@@ -557,17 +557,39 @@
     function clampView() {
       V.k = Math.min(8, Math.max(1, V.k));
       const sw = box.clientWidth, sh = box.clientHeight;
-      const mx = sw * (V.k - 1) + sw * .35, my = sh * (V.k - 1) + sh * .35;   // never lose the map off-screen
-      V.x = Math.min(sw * .35, Math.max(-mx, V.x)); V.y = Math.min(sh * .35, Math.max(-my, V.y));
+      const mx = sw * (V.k - 1) + sw * .6, my = sh * (V.k - 1) + sh * .6;   // never lose the map off-screen
+      V.x = Math.min(sw * .6, Math.max(-mx, V.x)); V.y = Math.min(sh * .6, Math.max(-my, V.y));
     }
     function applyView(animate) {
       clampView();
       svg.classList.toggle("anim", !!animate);
       svg.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.k})`;
-      recenterBtn.hidden = V.k === 1 && Math.abs(V.x) < 1 && Math.abs(V.y) < 1;
+      const T = targetView();
+      recenterBtn.hidden = Math.abs(V.k - T.k) < .02 && Math.abs(V.x - T.x) < 2 && Math.abs(V.y - T.y) < 2;
       scalePins();
     }
-    function resetView() { cancelAnimationFrame(inertia); V.x = 0; V.y = 0; V.k = 1; applyView(true); }
+    // where "home position" is: the connected country, zoomed in and centred in the open gap; otherwise the whole world
+    function targetView() {
+      const st = box.dataset.state, P = (st === "connected" || st === "connecting") ? pt(dest) : null;
+      if (!P) return { x: 0, y: 0, k: 1 };
+      const sw = box.clientWidth, sh = box.clientHeight, s = Math.min(sw / W, sh / H);
+      const ox = (sw - W * s) / 2, oy = (sh - H * s) / 2, br = box.getBoundingClientRect();
+      let cx = sw / 2, cy = sh * .42;
+      const hp = $("#home"), lp = $("#locations");
+      if (innerWidth >= 720 && hp && lp) {
+        const L = document.body.classList.contains("fold-l") ? 64 : hp.getBoundingClientRect().right;
+        const R = document.body.classList.contains("fold-r") || !lp.offsetParent ? innerWidth : lp.getBoundingClientRect().left;
+        if (R - L > 120) { cx = (L + R) / 2 - br.left; cy = sh / 2; }
+      }
+      const k = 3;
+      return { x: cx - k * (ox + P[0] * s), y: cy - k * (oy + P[1] * s), k };
+    }
+    function resetView() {
+      cancelAnimationFrame(inertia);
+      const T = targetView(); V.x = T.x; V.y = T.y; V.k = T.k;
+      svg.classList.add("fly"); applyView(true);
+      setTimeout(() => svg.classList.remove("fly"), 750);
+    }
     function zoomAt(cx, cy, factor, animate) {
       const r = box.getBoundingClientRect(), px = cx - r.left, py = cy - r.top;
       const k2 = Math.min(8, Math.max(1, V.k * factor)), f = k2 / V.k;
@@ -626,7 +648,8 @@
     let lastSt = "";
     function draw() {
       const st = S.conn.state === "error" ? "disconnected" : S.conn.state;
-      if (st !== lastSt) { if (lastSt) resetView(); lastSt = st; }   // new connection -> fly back to it
+      const dKey = st + "|" + (S.conn.server?.country_code || "");
+      if (dKey !== lastSt) { lastSt = dKey; requestAnimationFrame(() => requestAnimationFrame(resetView)); }   // fly to the new connection
       const on = st === "connected" || st === "connecting";
       box.dataset.state = st;
       dest = on ? (S.conn.server?.country_code || "").toLowerCase() || null : null;

@@ -691,3 +691,4 @@ body[data-view=settings] .sgroup:nth-child(n+5) { animation-delay: .09s; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
 #connectBtn { transition: transform .12s var(--ease), background-color .25s, border-color .25s, color .25s; } #connectBtn:active { transform: scale(.98); }
+.map > svg.anim.fly { transition: transform .7s cubic-bezier(.22,.8,.2,1); }
