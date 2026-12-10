@@ -287,6 +287,7 @@
     cancelAnimationFrame(rafP);
     rafP = requestAnimationFrame(() => {
       injectThemes(); document.documentElement.dataset.theme = "custom-preview"; drawSpark();
+      $("#tedPrev").classList.toggle("glow", !!draft.glow);
       const rows = readability(draft);
       $("#tedChecks").innerHTML = rows.map((x) => `<li class="${x.r >= x.need ? "ok" : "no"}"><svg class="ico"><use href="#i-${x.r >= x.need ? "check" : "x"}"/></svg><span>${x.label}</span><em>${x.r.toFixed(1)} : 1${x.r >= x.need ? "" : " · needs " + x.need}</em></li>`).join("");
       $("#tedFix").disabled = rows.every((x) => x.r >= x.need);

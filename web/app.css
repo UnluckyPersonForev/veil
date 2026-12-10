@@ -771,7 +771,39 @@ dialog.ted { position: fixed; inset: calc(var(--tb-h) + 10px) 12px 12px auto; ma
 .ted-head h2 { margin: 0; font-size: 16px; }
 .icon-btn { width: 32px; height: 32px; border-radius: var(--r-sm); display: grid; place-items: center; color: var(--muted); transition: background-color .15s, color .15s; }
 .icon-btn:hover { background: var(--s2); color: var(--text); }
-.ted-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+.ted-body { flex: 1; min-height: 0; overflow: auto; scroll-padding-top: 236px; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+/* live preview of the main screen, pinned at the top of the editor while you scroll */
+.tprev { position: sticky; top: -14px; z-index: 3; margin: -14px -18px 0; padding: 12px 18px 12px; background: color-mix(in srgb, var(--s1) 94%, transparent); backdrop-filter: blur(16px); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex: none; }
+.tprev > * { font-family: var(--font); width: 100%; box-sizing: border-box; margin: 0; }
+.tp-bar, .tp-main, .tp-row { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); }
+.tprev.glow .tp-main { background: radial-gradient(120% 90% at 50% 120%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 65%), var(--bg); }
+.tp-bar { display: flex; align-items: center; gap: 5px; padding: 5px 9px; font-size: 11.5px; color: var(--text); }
+.tp-bar .ico { color: var(--accent); width: 14px; height: 14px; }
+.tp-bar span { color: var(--accent); font-weight: 600; }
+.tp-state { margin-left: auto; font-style: normal; font-size: 10.5px; padding: 1px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+.tp-main { display: grid; grid-template-columns: 52% 1fr; gap: 0; overflow: hidden; height: 132px; }
+.tp-card { margin: 7px; padding: 8px 9px; border-radius: var(--r); background: color-mix(in srgb, var(--s1) 86%, transparent); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tp-pill { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; padding: 1px 7px 1px 5px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); margin-bottom: 2px; }
+.tp-pill i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.tp-card strong { font-size: 13px; color: var(--text); line-height: 1.2; }
+.tp-card small { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-spark { width: 100%; height: 18px; margin: 2px 0 3px; }
+.tp-spark path { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.tp-spark .d { stroke: var(--accent); } .tp-spark .u { stroke: var(--accent2); }
+.tp-btn { margin-top: auto; text-align: center; font-size: 10.5px; font-weight: 700; padding: 4px 0; border-radius: var(--r-sm); background: var(--accent); color: var(--on-accent); }
+.tp-map { width: 100%; height: 100%; display: block; }
+.tp-map .l { fill: var(--land); stroke: var(--land-line); stroke-width: .6; }
+.tp-map .l.h { fill: var(--land-has); }
+.tp-map .tp-arc { fill: none; stroke: var(--accent); stroke-width: 1.3; stroke-linecap: round; }
+.tp-map .tp-dot { fill: var(--accent); } .tp-map .tp-dot.s { opacity: .75; }
+.tp-map .tp-me { fill: var(--text); }
+.tp-row { display: flex; align-items: center; gap: 7px; padding: 6px 9px; font-size: 11.5px; color: var(--text); }
+.tp-flag { width: 18px; height: 12px; border-radius: 2px; background: linear-gradient(#ae1c28 0 33%, #fff 33% 66%, #21468b 66%); flex: none; }
+.tp-name { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; margin-right: auto; font-weight: 600; }
+.tp-name small { font-size: 9.5px; color: var(--muted); font-weight: 400; }
+.tp-ping { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 99px; background: var(--ok-soft); color: var(--ok); }
+.tp-ping.a { background: var(--warn-soft); color: var(--warn); }
+.tp-go { font-size: 10px; font-weight: 600; color: var(--accent); padding: 2px 8px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
 .ted-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line); }
 .tfield { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .tfield > span { font-size: 12px; font-weight: 600; color: var(--muted); display: flex; justify-content: space-between; }

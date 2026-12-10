@@ -1,10 +1,10 @@
-#define AppVer "1.8.0"
+#define AppVer "1.8.1"
 [Setup]
 AppId={{6E2B1F0C-8C1A-4D7E-9A51-0B7E2D3C4A10}
 AppName=Veil VPN
 AppVersion={#AppVer}
 AppPublisher=Veil
-VersionInfoVersion=1.8.0
+VersionInfoVersion=1.8.1
 VersionInfoCompany=Veil
 VersionInfoDescription=Veil VPN Setup
 VersionInfoProductName=Veil VPN
