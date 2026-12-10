@@ -21,7 +21,7 @@ DEFAULTS = {
     "free_enabled": True,
     "airvpn_key": "",
 }
-THEMES = ("system", "tide", "ember", "glacier", "moss", "midnight", "rose")
+THEMES = ("system", "tide", "ember", "glacier", "moss", "midnight", "rose", "halflife")
 THEME_MIGRATE = {"dark": "tide", "light": "glacier"}
 RECENTS_MAX = 3
 _lock = threading.RLock()

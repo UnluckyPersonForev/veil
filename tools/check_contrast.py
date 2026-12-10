@@ -26,7 +26,7 @@ def ratio(a, b):
 
 RULES = [("text", "bg", 7), ("text", "s2", 7), ("muted", "bg", 4.5), ("muted", "s2", 4.5),
          ("accent", "bg", 4.5), ("accent", "s1", 4.5), ("on-accent", "accent", 4.5),
-         ("ok", "s1", 4.5), ("bad", "s1", 4.5), ("warn", "s1", 4.5), ("line2", "s1", 1.25),
+         ("accent2", "bg", 4.5), ("accent2", "s1", 4.5), ("ok", "s1", 4.5), ("bad", "s1", 4.5), ("warn", "s1", 4.5), ("line2", "s1", 1.25),
          ("land-has", "land", 1.15), ("land", "bg", 1.15)]
 fail = 0
 for name, v in blocks.items():

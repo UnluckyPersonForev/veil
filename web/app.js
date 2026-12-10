@@ -61,13 +61,13 @@
   /* ---------------- theme ---------------- */
   const mq = matchMedia("(prefers-color-scheme: light)");
   const THEMES = [
-    { id: "tide", name: "Tide", note: "Deep ink, teal", c: ["#0a1214", "#15242a", "#19d3b0"] },
-    { id: "ember", name: "Ember", note: "Charcoal, orange", c: ["#121010", "#221e1c", "#ff8a3d"] },
-    { id: "glacier", name: "Glacier", note: "Ice white, blue", c: ["#f1f5f9", "#dfe7f0", "#1a5fd0"] },
-    { id: "moss", name: "Moss", note: "Olive, lime", c: ["#0e110b", "#1b2216", "#a3d65c"] },
-    { id: "midnight", name: "Midnight", note: "True black, cyan", c: ["#000000", "#121317", "#3ad6ff"] },
-    { id: "rose", name: "Rose", note: "Warm paper, rose", c: ["#faf6f1", "#eae1d7", "#c22a5c"] },
-    { id: "halflife", name: "Half-Life", note: "Industrial grey, HEV orange", c: ["#0d0f0e", "#262b27", "#ff8c1a"] },
+    { id: "tide", name: "Tide", note: "Ink teal, gold", c: ["#0a1214", "#f2c46d", "#19d3b0"] },
+    { id: "ember", name: "Ember", note: "Violet night, orange", c: ["#140e1f", "#b78cff", "#ff9442"] },
+    { id: "glacier", name: "Glacier", note: "Nordic ice, steel blue", c: ["#eceff4", "#8a5a86", "#2f5f99"] },
+    { id: "moss", name: "Moss", note: "Retro olive, lime, orange", c: ["#1d2021", "#fe8019", "#b8bb26"] },
+    { id: "midnight", name: "Midnight", note: "True black, cyan, pink", c: ["#000000", "#ff6ac1", "#3ad6ff"] },
+    { id: "rose", name: "Rose", note: "Dawn paper, rose, pine", c: ["#faf4ed", "#286983", "#a04f67"] },
+    { id: "halflife", name: "Half-Life", note: "Industrial grey, HEV orange", c: ["#0d0f0e", "#8fb7c7", "#ff8c1a"] },
     { id: "system", name: "Match system", note: "Tide or Glacier" },
   ];
   const LEGACY = { dark: "tide", light: "glacier" };
@@ -339,7 +339,7 @@
       g.strokeStyle = color; g.lineWidth = 1.6; g.lineJoin = "round"; g.stroke();
       if (fill) { g.lineTo(w, h); g.lineTo(0, h); g.closePath(); g.globalAlpha = .14; g.fillStyle = color; g.fill(); g.globalAlpha = 1; }
     };
-    line(S.tx, css.getPropertyValue("--muted").trim(), false);
+    line(S.tx, css.getPropertyValue("--accent2").trim(), false);
     line(S.rx, css.getPropertyValue("--accent").trim(), true);
   }
   addEventListener("resize", debounce(drawSpark, 100));
