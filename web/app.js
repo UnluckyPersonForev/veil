@@ -73,9 +73,10 @@
   const LEGACY = { dark: "tide", light: "glacier" };
   const themeId = () => { const t = LEGACY[S.settings.theme] || S.settings.theme || "tide"; return THEMES.some((x) => x.id === t) ? t : "tide"; };
   function applyTheme() {
-    const t = themeId();
-    document.documentElement.dataset.theme = t === "system" ? (mq.matches ? "glacier" : "tide") : t;
-    drawSpark();
+    const t = themeId(), next = t === "system" ? (mq.matches ? "glacier" : "tide") : t;
+    const set = () => { document.documentElement.dataset.theme = next; drawSpark(); };
+    if (document.documentElement.dataset.theme && document.documentElement.dataset.theme !== next) morph(set, "vt-theme");
+    else set();
   }
   function renderThemes() {
     const cur = themeId();
@@ -96,7 +97,19 @@
   mq.addEventListener?.("change", applyTheme);
 
   /* ---------------- navigation ---------------- */
+  // premium-feel helpers: cross-fade big UI changes when the engine supports it (WebView2 does)
+  function morph(fn, cls) {
+    if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
+    if (cls) document.documentElement.classList.add(cls);
+    const t = document.startViewTransition(fn);
+    t.finished.finally(() => cls && document.documentElement.classList.remove(cls));
+  }
   function go(view) {
+    const target = view === "providers" ? "settings" : view;
+    if (S.view !== target && S.view) return morph(() => goNow(view), "vt-view");
+    goNow(view);
+  }
+  function goNow(view) {
     const target = view === "providers" ? "settings" : view;
     S.view = target;
     document.body.dataset.view = target;
@@ -166,9 +179,10 @@
           <button class="cconnect" data-act="connect" data-id="${esc(g.best.id)}" aria-label="Connect to fastest server in ${esc(g.country)}">Connect</button>
           <span class="chev" aria-hidden="true"><svg class="ico sm"><use href="#i-chev"/></svg></span>
         </div>
-        ${open ? `<div class="cservers">${g.items.map((s) => srvInCountry(s, s.id === active)).join("")}</div>` : ""}
+        ${open ? `<div class="cservers${S.justOpened === key ? " grow" : ""}">${g.items.map((s) => srvInCountry(s, s.id === active)).join("")}</div>` : ""}
       </div>`;
     }).join("");
+    S.justOpened = null;
   }
 
   // tidy server label: "us-nyc-wg-301" -> "Server 301", "vpn819.opengw.net" -> "Server 819"
@@ -224,7 +238,7 @@
     const act = el.dataset.act, id = el.dataset.id;
     if (act === "toggle") {
       const key = el.closest(".cgroup").dataset.key;
-      S.open.has(key) ? S.open.delete(key) : S.open.add(key);
+      S.open.has(key) ? S.open.delete(key) : (S.open.add(key), S.justOpened = key);
       renderLocations();
       if (e.detail === 0) $(`.cgroup[data-key="${CSS.escape(key)}"] .cexpand`)?.focus();   // keyboard only
     } else if (act === "connect") {
@@ -267,6 +281,10 @@
     if (p.state === "disconnected" && prev !== "disconnected") { S.rx.fill(0); S.tx.fill(0); setRates(0, 0); drawSpark(); refreshIp(); }
     if (p.state === "error") toast(p.error || "Couldn’t connect. Try another location.", "error");
     renderConn(); renderLocations();
+    if (p.state === "connected" && prev !== "connected") {        // one calm "you're protected" moment
+      const card = $("#conn"); card.classList.remove("just-on"); void card.offsetWidth; card.classList.add("just-on");
+      setTimeout(() => card.classList.remove("just-on"), 1400);
+    }
   }
 
   function renderConn() {

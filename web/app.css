@@ -644,3 +644,50 @@ body.maxed { border: 0; } body.maxed .rz { display: none; }
   body.fold-l .app > .map-legend { left: 100px; }
 }
 .srv-sub .sn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ================= Motion polish (transform/opacity only, short, ease-out) ================= */
+/* screen switches + theme changes cross-fade (View Transitions API) */
+::view-transition-old(root), ::view-transition-new(root) { animation-timing-function: var(--ease); }
+.vt-view::view-transition-old(root) { animation: vt-out .14s var(--ease) both; }
+.vt-view::view-transition-new(root) { animation: vt-in .24s var(--ease) both; }
+.vt-theme::view-transition-old(root) { animation: vt-fade-out .32s ease both; }
+.vt-theme::view-transition-new(root) { animation: vt-fade-in .32s ease both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(6px) scale(.995); } }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+
+/* the "you're protected" moment: badge pops, a soft ring leaves the card once */
+.conn.just-on .pill { animation: pillpop .5s var(--ease); }
+.conn.just-on { animation: cardglow 1.3s var(--ease); }
+@keyframes pillpop { 0% { transform: scale(.85); } 55% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes cardglow {
+  0% { box-shadow: var(--shadow), 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  100% { box-shadow: var(--shadow), 0 0 0 18px color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+.map[data-state=connected] .pin.dest .core { animation: pinpop .55s var(--ease); transform-box: fill-box; transform-origin: center; }
+@keyframes pinpop { 0% { transform: scale(.3); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+/* buttons answer the press; colours glide between states */
+.btn, .quick-btn, .cconnect, .sw, .rail-btn, .fchip, .theme { transition: transform .12s var(--ease), background-color .2s, border-color .2s, color .2s, box-shadow .2s; }
+.btn:active, .quick-btn:active, .cconnect:active, .rail-btn:active, .fchip:active { transform: scale(.97); }
+.quick-btn:hover, .theme:hover { transform: translateY(-1px); }
+.conn .pill, .conn .pill .dot { transition: background-color .3s, color .3s; }
+
+/* a country's server list unfolds instead of popping in */
+.cservers.grow { animation: unfold .22s var(--ease) both; transform-origin: top; }
+.cservers.grow .srv { animation: rowin .26s var(--ease) both; }
+.cservers.grow .srv:nth-child(2) { animation-delay: .02s; } .cservers.grow .srv:nth-child(3) { animation-delay: .04s; }
+.cservers.grow .srv:nth-child(4) { animation-delay: .06s; } .cservers.grow .srv:nth-child(n+5) { animation-delay: .08s; }
+@keyframes unfold { from { opacity: 0; transform: scaleY(.96); } }
+@keyframes rowin { from { opacity: 0; transform: translateY(-4px); } }
+
+/* settings cards & toasts settle in softly */
+body[data-view=settings] .sgroup { animation: rowin .3s var(--ease) both; }
+body[data-view=settings] .sgroup:nth-child(3) { animation-delay: .03s; } body[data-view=settings] .sgroup:nth-child(4) { animation-delay: .06s; }
+body[data-view=settings] .sgroup:nth-child(n+5) { animation-delay: .09s; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+}
+#connectBtn { transition: transform .12s var(--ease), background-color .25s, border-color .25s, color .25s; } #connectBtn:active { transform: scale(.98); }
