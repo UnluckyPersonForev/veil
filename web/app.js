@@ -625,7 +625,7 @@
       } else arc.setAttribute("d", "");
       // legend
       const loc = S.location, me = loc.home;
-      const meTxt = me ? [me.city, name(me.country_code)].filter(Boolean).join(", ") : null;
+      const meTxt = me ? name(me.country_code) : null;   // country only: IP-based city lookups are often wrong
       let html = "";
       if (on && dest) html = `<span class="vpn"><i></i>You · ${esc(meTxt || "your location")}</span><span class="dst"><i></i>${st === "connecting" ? "Connecting to" : "Now appearing in"} <b>${esc(name(dest, S.conn.server?.country))}</b></span>`;
       else if (meTxt) html = `<span><i></i>Visible location · <b>${esc(meTxt)}</b></span>`;
