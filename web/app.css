@@ -595,3 +595,17 @@ body.maxed { border: 0; } body.maxed .rz { display: none; }
 @media (min-width: 720px) { .app > .map-hint { position: fixed; left: calc((484px + 100vw - 360px) / 2); } body.fold-l .app > .map-hint { left: calc((64px + 100vw - 360px) / 2); } body:not([data-view=home]) .app > .map-hint { display: none; } }
 .chips-r { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .crow { cursor: pointer; }
+
+/* ---- On/off switches on the connection card ---- */
+.chips-r { flex-direction: column; align-items: flex-end; gap: 6px; }
+.sw { display: inline-flex; align-items: center; gap: 9px; background: transparent; border: 0; padding: 2px 0; color: var(--muted); font: 500 12.5px/1 var(--font); cursor: pointer; }
+.sw:hover { color: var(--text); }
+.sw-track { position: relative; width: 34px; height: 20px; border-radius: 99px; flex: none;
+  background: color-mix(in srgb, var(--muted) 30%, transparent); border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  transition: background .2s var(--ease), border-color .2s; }
+.sw-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text);
+  box-shadow: 0 1px 3px rgba(0,0,0,.35); transition: transform .2s var(--ease), background .2s; }
+.sw[aria-pressed=true] { color: var(--text); }
+.sw[aria-pressed=true] .sw-track { background: var(--accent); border-color: var(--accent); }
+.sw[aria-pressed=true] .sw-knob { transform: translateX(14px); background: var(--on-accent); }
+.sw:focus-visible { outline: none; } .sw:focus-visible .sw-track { outline: 2px solid var(--accent); outline-offset: 2px; }

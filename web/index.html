@@ -77,11 +77,11 @@
       <div class="conn-top">
         <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Unprotected</span></span>
         <span class="chips-r">
-          <button class="chip" id="adChip" aria-pressed="false" title="Block ads and trackers while connected">
-            <svg class="ico sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 6l12 12" stroke="currentColor" stroke-width="2"/></svg><span id="adText">Ad blocker off</span>
+          <button class="sw" id="adChip" role="switch" aria-pressed="false" title="Block ads and trackers while connected">
+            <span class="sw-label">Ad blocker</span><span class="sw-track"><span class="sw-knob"></span></span><span class="vh" id="adText">Ad blocker off</span>
           </button>
-          <button class="chip" id="killChip" aria-pressed="false" title="Block all internet if the VPN drops">
-            <svg class="ico sm"><use href="#i-shield"/></svg><span id="killText">Kill switch off</span>
+          <button class="sw" id="killChip" role="switch" aria-pressed="false" title="Block all internet if the VPN drops">
+            <span class="sw-label">Kill switch</span><span class="sw-track"><span class="sw-knob"></span></span><span class="vh" id="killText">Kill switch off</span>
           </button>
         </span>
       </div>

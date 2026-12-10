@@ -351,11 +351,10 @@
     });
     $("#customDnsRow").hidden = st.dns !== "custom";
     const ks = !!st.kill_switch;
-    $("#killChip").setAttribute("aria-pressed", ks);
+    $("#killChip").setAttribute("aria-pressed", ks); $("#killChip").setAttribute("aria-checked", ks);
     $("#killText").textContent = ks ? "Kill switch on" : "Kill switch off";
-    $("#killChip use").setAttribute("href", ks ? "#i-shield" : "#i-shield-off");
     const ad = !!st.block_ads;
-    $("#adChip").setAttribute("aria-pressed", ad);
+    $("#adChip").setAttribute("aria-pressed", ad); $("#adChip").setAttribute("aria-checked", ad);
     $("#adText").textContent = ad ? "Ad blocker on" : "Ad blocker off";
     $("#version").textContent = S.version ? `Veil ${S.version}` : "";
     renderThemes();
