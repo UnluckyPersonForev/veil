@@ -272,7 +272,7 @@
     $("#tedName").value = t.name || "";
     $$("#tedMode [data-mode]").forEach((b) => b.setAttribute("aria-checked", b.dataset.mode === t.mode));
     FIELDS.forEach(([k]) => syncColor(k));
-    $("#tedFont").value = t.font; $("#tedRadius").value = t.radius; $("#tedRadiusV").textContent = t.radius + " px";
+    $("#tedFont").value = t.font; $("#tedRadius").value = t.radius; $("#tedRadius").style.setProperty("--fill", (t.radius / 20) * 100 + "%"); $("#tedRadiusV").textContent = t.radius + " px";
     $("#tedGlow").checked = !!t.glow; $("#tedScan").checked = !!t.scanlines;
   }
   function syncColor(k, skip) {
@@ -853,6 +853,146 @@
     if (document.body.classList.contains("maxed")) setMaxed(false);
     startGesture($("#tbDrag"), e, (r0, dx, dy) => [r0[0] + dx, r0[1] + dy, r0[2], r0[3]]);
   });
+
+  /* ---------------- no generic Windows/Chromium chrome ----------------
+     Native <select> lists, the colour dialog, title tooltips and autofill lists look like Windows,
+     not Veil. The native elements stay the source of truth (value + change/input events); only
+     their popups are replaced, so the rest of the code doesn't know. */
+  // popovers live in the top layer; hosted inside an open modal dialog they stay clickable above it
+  const layerShow = (el, near) => {
+    const host = near.closest("dialog[open]") || document.body;
+    if (el.parentNode !== host) { if (el.matches(":popover-open")) el.hidePopover(); host.appendChild(el); }
+    if (!el.matches(":popover-open")) el.showPopover();
+  };
+  const layerHide = (el) => { if (el.matches(":popover-open")) el.hidePopover(); };
+  const vPop = document.createElement("div"); vPop.className = "vpop"; vPop.popover = "manual"; document.body.appendChild(vPop);
+  let popFor = null, popDone = null;
+  const closePop = (refocus = true) => {
+    if (!popFor) return;
+    const f = popFor, done = popDone; popFor = popDone = null;
+    layerHide(vPop); vPop.className = "vpop"; vPop.innerHTML = ""; vPop.onclick = null;
+    if (refocus) f.focus({ preventScroll: true });
+    if (done) done();
+  };
+  const openPop = (anchor, cls, build, done) => {
+    closePop(false); popFor = anchor; popDone = done;
+    vPop.className = "vpop " + cls; layerShow(vPop, anchor); build(vPop);
+    const r = anchor.getBoundingClientRect();
+    vPop.style.minWidth = cls === "vsel" ? r.width + "px" : "";
+    const w = vPop.offsetWidth, h = vPop.offsetHeight;
+    let y = r.bottom + 4; if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 4);
+    vPop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px"; vPop.style.top = y + "px";
+  };
+  const selOpen = (sel) => openPop(sel, "vsel", (p) => {
+    p.setAttribute("role", "listbox");
+    const add = (o) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = o.textContent; b.dataset.v = o.value;
+      b.setAttribute("role", "option"); b.setAttribute("aria-selected", o.selected); b.disabled = o.disabled; p.appendChild(b);
+    };
+    for (const c of sel.children) {
+      if (c.tagName !== "OPTGROUP") { add(c); continue; }
+      const g = document.createElement("div"); g.className = "vgrp"; g.textContent = c.label; p.appendChild(g); [...c.children].forEach(add);
+    }
+    p.onclick = (e) => {
+      const b = e.target.closest("button[data-v]"); if (!b) return;
+      const changed = sel.value !== b.dataset.v; sel.value = b.dataset.v; closePop();
+      if (changed) sel.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    const cur = p.querySelector("[aria-selected=true]") || p.querySelector("button:not(:disabled)");
+    if (cur) { cur.focus({ preventScroll: true }); p.scrollTop = cur.offsetTop - p.clientHeight / 2; }
+  });
+  const hex2hsv = (hx) => {
+    const n = parseInt(hx.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+    let h = !d ? 0 : mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+    return [h, mx ? d / mx : 0, mx];
+  };
+  const hsv2hex = (h, s, v) => "#" + [5, 3, 1].map((n) => { const k = (n + h / 60) % 6; return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255).toString(16).padStart(2, "0"); }).join("");
+  const clamp01 = (x) => Math.min(1, Math.max(0, x));
+  const colorOpen = (inp) => openPop(inp, "vcol", (p) => {
+    let [h, s, v] = hex2hsv(/^#[0-9a-f]{6}$/i.test(inp.value) ? inp.value : "#000000");
+    p.innerHTML = `<div class="vsv" tabindex="0" role="slider" aria-label="Shade"><i></i></div><div class="vhue" tabindex="0" role="slider" aria-label="Hue" aria-valuemin="0" aria-valuemax="360"><i></i></div>`;
+    const sv = p.querySelector(".vsv"), hue = p.querySelector(".vhue");
+    const paint = () => {
+      sv.style.setProperty("--h", h); sv.firstChild.style.cssText = `left:${s * 100}%;top:${(1 - v) * 100}%`;
+      hue.firstChild.style.left = (h / 360) * 100 + "%"; hue.setAttribute("aria-valuenow", Math.round(h));
+    };
+    const emit = () => { paint(); inp.value = hsv2hex(h, s, v); inp.dispatchEvent(new Event("input", { bubbles: true })); };
+    const drag = (el, fn) => el.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); el.focus({ preventScroll: true });
+      const mv = (ev) => {
+        if (!(ev.buttons & 1)) return up();
+        const r = el.getBoundingClientRect(); fn(clamp01((ev.clientX - r.left) / r.width), clamp01((ev.clientY - r.top) / r.height)); emit();
+      };
+      const up = () => { removeEventListener("pointermove", mv, true); removeEventListener("pointerup", up, true); };
+      addEventListener("pointermove", mv, true); addEventListener("pointerup", up, true); mv(e);
+    });
+    drag(sv, (x, y) => { s = x; v = 1 - y; }); drag(hue, (x) => { h = x * 359.9; });
+    const keys = (el, fn) => el.addEventListener("keydown", (e) => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return;
+      e.preventDefault(); fn(...d); emit();
+    });
+    keys(sv, (dx, dy) => { s = clamp01(s + dx * .02); v = clamp01(v - dy * .02); });
+    keys(hue, (dx, dy) => { h = Math.min(359.9, Math.max(0, h + (dx || -dy) * 3)); });
+    paint(); requestAnimationFrame(() => sv.focus({ preventScroll: true }));
+  }, () => inp.dispatchEvent(new Event("change", { bubbles: true })));
+  document.addEventListener("pointerdown", (e) => { if (popFor && !vPop.contains(e.target) && e.target !== popFor) closePop(false); }, true);
+  document.addEventListener("mousedown", (e) => {
+    const sel = e.target.closest?.("select"); if (!sel || e.button !== 0) return;
+    e.preventDefault();                                   // stops the native list
+    if (popFor === sel) closePop(); else { sel.focus({ preventScroll: true }); selOpen(sel); }
+  }, true);
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest?.("input[type=color]"); if (!c) return;
+    e.preventDefault();                                   // stops the native colour dialog
+    if (popFor === c) closePop(); else colorOpen(c);
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (popFor) {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closePop(); return; }
+      if (e.key === "Tab") { closePop(false); return; }
+      if (vPop.classList.contains("vsel") && /^Arrow(Up|Down)$|^Home$|^End$/.test(e.key)) {
+        e.preventDefault();
+        const bs = $$("button:not(:disabled)", vPop), i = bs.indexOf(document.activeElement);
+        const n = e.key === "Home" ? 0 : e.key === "End" ? bs.length - 1 : Math.min(bs.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)));
+        bs[n]?.focus(); bs[n]?.scrollIntoView({ block: "nearest" });
+      }
+      return;
+    }
+    const sel = e.target.closest?.("select");
+    if (sel && (e.key === " " || e.key === "Enter" || e.key === "F4" || (e.altKey && /^Arrow(Up|Down)$/.test(e.key)))) { e.preventDefault(); selOpen(sel); }
+  }, true);
+  addEventListener("resize", () => closePop(false));
+  addEventListener("scroll", (e) => { if (popFor && !vPop.contains(e.target)) closePop(false); }, true);
+  addEventListener("blur", () => closePop(false));
+
+  // tooltips: title="" becomes data-tip (so Windows never shows its own) and gets a themed bubble
+  const vTip = document.createElement("div"); vTip.className = "vtip"; vTip.popover = "manual"; vTip.setAttribute("role", "tooltip"); document.body.appendChild(vTip);
+  let vTipT = 0, vTipFor = null;
+  const hideTip = () => { clearTimeout(vTipT); vTipFor = null; layerHide(vTip); };
+  document.addEventListener("pointerover", (e) => {
+    const el = e.target.closest?.("[title], [data-tip]");
+    if (el && el.hasAttribute("title")) { const t = el.getAttribute("title"); el.removeAttribute("title"); if (t) el.dataset.tip = t; }
+    if (el === vTipFor) return;
+    hideTip(); if (!el || !el.dataset.tip || e.pointerType === "touch") return;
+    vTipFor = el;
+    vTipT = setTimeout(() => {
+      if (vTipFor !== el || !el.isConnected) return;
+      vTip.textContent = el.dataset.tip; layerShow(vTip, el);
+      const r = el.getBoundingClientRect(), w = vTip.offsetWidth, h = vTip.offsetHeight;
+      let y = r.bottom + 6; if (y + h > innerHeight - 6) y = r.top - h - 6;
+      vTip.style.left = Math.max(6, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 6)) + "px"; vTip.style.top = Math.max(6, y) + "px";
+    }, 450);
+  }, true);
+  document.addEventListener("pointerout", (e) => { if (!e.relatedTarget) hideTip(); });
+  document.addEventListener("pointerdown", hideTip, true); document.addEventListener("keydown", hideTip, true); addEventListener("blur", hideTip);
+
+  // no browser autofill lists or spell-check squiggles
+  $$("input:not([type=checkbox]):not([type=range]):not([type=color])").forEach((i) => { i.autocomplete = "off"; i.spellcheck = false; });
+  // themed slider: the filled part of the track follows the value
+  const rangeFill = (r) => r.style.setProperty("--fill", ((r.value - r.min) / (r.max - r.min)) * 100 + "%");
+  $$("input[type=range]").forEach((r) => { rangeFill(r); r.addEventListener("input", () => rangeFill(r)); });
 
   /* ---------------- collapsible side panels ---------------- */
   const foldKey = "veil.folds";
