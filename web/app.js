@@ -802,15 +802,40 @@
   $("#tbMax").addEventListener("click", () => call("win_toggle_max").then(setMaxed).catch(() => {}));
   $("#tbClose").addEventListener("click", () => call("win_close").catch(() => {}));
   $("#tbDrag").addEventListener("dblclick", () => call("win_toggle_max").then(setMaxed).catch(() => {}));
-  $$(".rz").forEach((h) => h.addEventListener("pointerdown", async (e) => {
+  /* One gesture (move or resize) at a time. It always ends: on release, on cancel, when the
+     window loses focus, or on the first move with no button held — a missed pointerup used to leave
+     the window glued to the old gesture. Native calls are serialised, latest rect wins. */
+  let gesture = null;
+  const endGesture = () => { if (gesture) gesture.end(); };
+  const startGesture = (el, e, rectFor) => {
+    if (e.button !== 0) return;
     e.preventDefault();
-    try { h.setPointerCapture(e.pointerId); } catch {}
-    const r0 = await call("win_rect").catch(() => null);
-    if (!r0) return;
-    const edge = h.dataset.edge, sx = e.screenX, sy = e.screenY, dpr = devicePixelRatio || 1;
-    let raf = 0, last = null;
-    const move = (ev) => {
-      const dx = (ev.screenX - sx) * dpr, dy = (ev.screenY - sy) * dpr;
+    endGesture();
+    try { el.setPointerCapture(e.pointerId); } catch {}
+    const sx = e.screenX, sy = e.screenY, dpr = devicePixelRatio || 1;
+    let r0 = null, pending = null, busy = false, done = false;
+    const flush = () => {
+      if (busy || !pending || !r0) return;
+      const r = rectFor(r0, (pending[0] - sx) * dpr, (pending[1] - sy) * dpr); pending = null; busy = true;
+      call("win_set_rect", ...r).catch(() => {}).finally(() => { busy = false; if (!done) flush(); });
+    };
+    const move = (ev) => { if (!(ev.buttons & 1)) return end(); pending = [ev.screenX, ev.screenY]; flush(); };
+    const end = () => {
+      if (done) return; done = true; gesture = null;
+      removeEventListener("pointermove", move, true); removeEventListener("pointerup", end, true);
+      removeEventListener("pointercancel", end, true); removeEventListener("blur", end);
+      try { el.releasePointerCapture(e.pointerId); } catch {}
+    };
+    gesture = { end };
+    // listen on the window, not the handle: capture is best-effort (WebView2 can drop it while the window moves)
+    addEventListener("pointermove", move, true); addEventListener("pointerup", end, true);
+    addEventListener("pointercancel", end, true); addEventListener("blur", end);
+    call("win_rect").then((r) => { if (!r) return end(); r0 = r; flush(); }).catch(end);
+  };
+  $$(".rz").forEach((h) => h.addEventListener("pointerdown", (e) => {
+    const edge = h.dataset.edge, dpr = devicePixelRatio || 1;
+    setMaxed(false);
+    startGesture(h, e, (r0, dx, dy) => {
       let [x, y, w, hh] = r0;
       if (edge.includes("e")) w = r0[2] + dx;
       if (edge.includes("s")) hh = r0[3] + dy;
@@ -819,12 +844,15 @@
       const minW = 360 * dpr, minH = 600 * dpr;
       if (w < minW) { if (edge.includes("w")) x -= minW - w; w = minW; }
       if (hh < minH) { if (edge.includes("n")) y -= minH - hh; hh = minH; }
-      last = [x, y, w, hh];
-      if (!raf) raf = requestAnimationFrame(() => { raf = 0; call("win_set_rect", ...last).catch(() => {}); });
-    };
-    const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); setMaxed(false); };
-    addEventListener("pointermove", move); addEventListener("pointerup", up);
+      return [x, y, w, hh];
+    });
   }));
+  // title-bar drag: own handler (pywebview's version has no capture and can miss the release too)
+  $("#tbDrag").addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button, a, input")) return;
+    if (document.body.classList.contains("maxed")) setMaxed(false);
+    startGesture($("#tbDrag"), e, (r0, dx, dy) => [r0[0] + dx, r0[1] + dy, r0[2], r0[3]]);
+  });
 
   /* ---------------- collapsible side panels ---------------- */
   const foldKey = "veil.folds";
@@ -1354,6 +1382,8 @@
     };
     const mock = {
       bootstrap: async () => ({ location: loc, speed_history: hist, settings: { ...settings }, servers: servers.map((s) => ({ ...s })), state, recents, favorites: servers.filter((s) => s.favorite).map((s) => s.id), version: "0.1.0-dev (mock)" }),
+      win_rect: async () => [100, 100, 1280, 780],
+      win_set_rect: async (...r) => { (window.__winRects = window.__winRects || []).push(r); },
       connect: async (id) => { doConnect(id); },
       connect_fastest: async () => { const f = servers.filter((s) => s.kind === "wireguard" && s.ping_ms != null).sort((a, b) => a.ping_ms - b.ping_ms)[0]; doConnect(f.id); },
       disconnect: async () => { clearInterval(timer); state = { state: "disconnecting", server: state.server }; emit("state", state); await wait(500); state = { state: "disconnected" }; emit("state", state); emit("location", { ...loc, vpn: false }); },

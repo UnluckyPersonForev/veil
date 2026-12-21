@@ -200,4 +200,5 @@ async def main():
             pump.cancel()
     sys.exit(0 if ok and not p.errors else 1)
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())
