@@ -3,7 +3,7 @@ $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 $ver = (Select-String -Path bridge.py -Pattern 'VERSION = "(.+)"').Matches[0].Groups[1].Value
 (Get-Content installer.iss) -replace '#define AppVer ".*"', "#define AppVer `"$ver`"" | Set-Content installer.iss
-$common = @("--noconfirm","--windowed","--uac-admin","--name","Veil","--icon","assets\icon.ico",
+$common = @("--noconfirm","--windowed","--name","Veil","--icon","assets\icon.ico",
   "--add-data","web;web","--add-data","assets;assets","--add-data","bin;bin","--hidden-import","pystray._win32","--version-file","version_info.txt","--noupx")
 python -m PyInstaller @common --onedir --distpath dist_dir --workpath build_dir main.py | Out-Null
 & "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" /Q installer.iss

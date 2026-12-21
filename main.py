@@ -7,6 +7,7 @@ import threading
 
 import webview
 
+import elevation
 import store
 from bridge import Api
 
@@ -138,6 +139,9 @@ def make_tray(api, window, quit_app):
 
 
 def main():
+    if elevation.frozen() and not elevation.is_admin():
+        elevation.relaunch_elevated()      # no UAC prompt once the launch task exists
+        return
     single_instance()
     logging.basicConfig(filename=store.path("veil.log"), level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -178,6 +182,8 @@ def main():
         if t:
             state["tray"], on_state = t
         api.attach(window, on_state)
+        threading.Thread(target=elevation.ensure_tasks, daemon=True,
+                         args=(bool(api._store.get("start_with_windows")),)).start()
         if api._store.get("check_updates"):
             threading.Timer(4, lambda: api.check_update(silent=True)).start()
         mode = api._store.get("auto_connect")

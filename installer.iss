@@ -1,10 +1,10 @@
-#define AppVer "1.9.1"
+#define AppVer "1.10.0"
 [Setup]
 AppId={{6E2B1F0C-8C1A-4D7E-9A51-0B7E2D3C4A10}
 AppName=Veil VPN
 AppVersion={#AppVer}
 AppPublisher=Veil
-VersionInfoVersion=1.9.1
+VersionInfoVersion=1.10.0
 VersionInfoCompany=Veil
 VersionInfoDescription=Veil VPN Setup
 VersionInfoProductName=Veil VPN
@@ -41,6 +41,8 @@ Filename: "{app}\Veil.exe"; Flags: nowait shellexec; Check: WizardSilent
 
 [UninstallRun]
 Filename: "taskkill"; Parameters: "/F /IM Veil.exe"; Flags: runhidden; RunOnceId: "KillVeil"
+Filename: "schtasks"; Parameters: "/delete /tn ""Veil VPN (startup)"" /f"; Flags: runhidden; RunOnceId: "DelStartupTask"
+Filename: "schtasks"; Parameters: "/delete /tn ""Veil VPN"" /f"; Flags: runhidden; RunOnceId: "DelLaunchTask"
 
 [Registry]
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "Veil"; Flags: uninsdeletevalue dontcreatekey

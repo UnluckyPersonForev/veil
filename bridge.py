@@ -18,7 +18,7 @@ import updater
 import store
 
 log = logging.getLogger("veil.bridge")
-VERSION = "1.9.1"
+VERSION = "1.10.0"
 DNS_PRESETS = {"cloudflare": ["1.1.1.1", "1.0.0.1"], "quad9": ["9.9.9.9", "149.112.112.112"]}
 # DNS-level blocking. Mullvad runs filtering resolvers inside its tunnel: 100.64.0.N where
 # N is a bitmask (1 ads, 2 trackers, 4 malware). Elsewhere: AdGuard public DNS
@@ -61,9 +61,6 @@ def blocking_dns(server_id, ads, malware):
     if server_id.startswith("mv-"):
         return [f"100.64.0.{(3 if ads else 0) | (4 if malware else 0)}"]
     return ADGUARD_ADS if ads else QUAD9_MALWARE
-
-
-RUN_KEY = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
 
 
 class Api:
@@ -348,13 +345,8 @@ class Api:
         return self._store.settings
 
     def _set_autostart(self, on):
-        exe = sys.executable if getattr(sys, "frozen", False) else None
-        if not exe:
-            return
-        args = ["reg", "add" if on else "delete", RUN_KEY, "/v", "Veil", "/f"]
-        if on:
-            args += ["/d", f'"{exe}" --minimized']
-        subprocess.run(args, capture_output=True, creationflags=0x08000000)
+        import elevation
+        elevation.set_autostart(on)
 
     def set_mullvad_account(self, account):
         try:
@@ -460,7 +452,8 @@ class Api:
             providers.mullvad.logout()      # frees the Mullvad device slot
         except Exception:
             pass
-        self._set_autostart(False)
+        import elevation
+        elevation.remove_tasks()
         try:
             from engine import wg_nt
             wg_nt.delete_driver()
